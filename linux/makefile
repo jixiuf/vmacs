@@ -79,6 +79,6 @@ sudo:
 	chmod 644  /etc/ssh/ssh_config.d/1config.conf
 	mkdir -p /usr/local/{bin,lib}
 	chown jixiuf:users /usr/local  -R
-	on-keyboard-update >/dev/null 2>/dev/null
+	$(PWD)/bin/on-keyboard-update >/dev/null 2>/dev/null
 	find /usr/local/bin/ -xtype l -delete
 	systemctl daemon-reload
