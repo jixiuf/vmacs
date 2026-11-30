@@ -12,7 +12,18 @@
 (setq eglot-events-buffer-config (list :size 0 :format 'full))
 ;; :documentHighlightProvider 禁用高亮光标下的单词
 (setq eglot-ignored-server-capabilities '(:documentHighlightProvider))
-(defun vmacs-eglot-organize-imports() (eglot-code-actions nil nil "source.organizeImports" t))
+(defun vmacs-eglot-organize-imports ()
+  (when (eglot-managed-p)
+    (condition-case nil
+        (if (fboundp 'refactor-organize-imports)
+            ;; Emacs >= 32: eglot's obsolete `eglot-code-actions' shim
+            ;; drops the action kind when BEG is nil, popping up a menu
+            ;; of all actions on every save.
+            (refactor-organize-imports (point-min) (point-max))
+          ;; Emacs 31 and older.
+          (eglot-code-actions (point-min) (point-max) "source.organizeImports" t))
+      ;; Quietly skip when there is nothing to organize.
+      (error nil))))
 (autoload 'dape-breakpoint-toggle "dape" "" t)
 (add-hook 'prog-mode-hook 'subword-mode)
 (with-eval-after-load 'copilot
