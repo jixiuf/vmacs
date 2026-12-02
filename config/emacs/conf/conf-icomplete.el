@@ -121,7 +121,7 @@
                                         (variable (styles +orderless-with-initialism))
                                         (symbol (styles +orderless-with-initialism))))
 
-  (setq orderless-component-separator #'orderless-escapable-split-on-space) ;; allow escaping space with \
+  (setq orderless-component-separator #'orderless-escapable-split) ;; allow escaping space with \
   ;; Recognizes the following patterns:
   ;; * regexp$ (regexp matching at end)
   ;; consult-buffer 等 支持  el$
