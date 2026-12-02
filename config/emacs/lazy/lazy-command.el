@@ -6,11 +6,33 @@
 (declare-function org-kill-line "org")
 
 ;;;###autoload
-(defun uid() (interactive) (let ((uid (completing-read "uid: " '("dedao_dev: 10064589" "dedao_prod: 545473" "dedao_prod: 60682172" "school_dev: 12880661"
-                                                                 "school_prod: 492256045" "getnote_dev: 12881768"))))
-                             (when (called-interactively-p)
-                               (insert uid))
-                             uid))
+(defun uid (&optional prompt)
+  "Prompt for a numeric uid, inserting it when called interactively.
+
+Candidates show as `NAME: ID'; only the trailing number is returned.
+Free-form input must be a plain number."
+  (interactive (list "uid: "))
+  (let* ((candidates '("dedao_dev: 10064589"
+                       "dedao_prod: 545473"
+                       "dedao_prod: 60682172"
+                       "school_dev: 12880661"
+                       "school_prod: 492256045"
+                       "getnote_dev: 12881768"
+                       "getnote_prod: 110386"))
+         (input (completing-read (or prompt "uid: ")
+                                 (mapcar (lambda (c)
+                                           (concat c " -> "
+                                                   (save-match-data
+                                                     (string-match "[0-9]+\\'" c)
+                                                     (match-string 0 c))))
+                                         candidates)))
+         (uid (save-match-data
+                (if (string-match "[0-9]+\\'" input)
+                    (match-string 0 input)
+                  (user-error "Not a numeric uid: %S" input))))
+    (when (or (called-interactively-p 'any) (not prompt))
+      (insert uid))
+    uid))
 
 ;;;###autoload
 (defun save-all () (interactive) (save-some-buffers t))
