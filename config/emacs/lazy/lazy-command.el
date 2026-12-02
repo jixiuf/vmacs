@@ -21,15 +21,12 @@ Free-form input must be a plain number."
                        "getnote_prod: 110386"))
          (input (completing-read (or prompt "uid: ")
                                  (mapcar (lambda (c)
-                                           (concat c " -> "
-                                                   (save-match-data
-                                                     (string-match "[0-9]+\\'" c)
-                                                     (match-string 0 c))))
+                                           c)
                                          candidates)))
          (uid (save-match-data
                 (if (string-match "[0-9]+\\'" input)
                     (match-string 0 input)
-                  (user-error "Not a numeric uid: %S" input))))
+                  (user-error "Not a numeric uid: %S" input)))))
     (when (or (called-interactively-p 'any) (not prompt))
       (insert uid))
     uid))
