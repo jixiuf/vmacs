@@ -274,6 +274,132 @@ A non-zero exit (no server running) counts as no sessions."
      (ask (ghostel-tmux--completing-read-session "tmux session" sessions))
      (t (car sessions)))))
 
+;;; Multi-machine `ghostel-tmux-switch-session'
+
+;; `ghostel-tmux-switch-session' offers the sessions of the tmux server
+;; it runs on, and those this Emacs is attached to on other servers of
+;; the same host.  The advice below merges the sessions of every other
+;; machine this Emacs has a TRAMP connection to into the same prompt:
+;; they are offered as NAME@HOST and attach their machine when picked.
+;; The command below calls ghostel-tmux's internals, so a newer
+;; upstream that renames them breaks it; `C-t s' is bound to it after
+;; its definition, and (define-key ghostel-tmux-prefix-map (kbd "s")
+;; #'ghostel-tmux-switch-session) brings the original command back.
+
+(defun vmacs-ghostel--connected-remote-dirs ()
+  "Return a directory of every TRAMP connection this Emacs has open.
+That is one `default-directory' value per distinct remote (method,
+user, host), like \"/ssh:host:/\", sorted by name."
+  (require 'tramp)
+  (sort
+   (delete-dups
+    (mapcar (lambda (vec)
+              (file-name-as-directory (tramp-make-tramp-file-name vec)))
+            (tramp-list-connections)))
+   #'string<))
+
+(defun vmacs-ghostel--sessions-remote (controller)
+  "Return the tmux sessions of the machines CONTROLLER does not run on.
+Every TRAMP connection of this Emacs with a tmux server answers; its
+sessions come as ((NAME@HOST) . (DIR . NAME)), DIR a directory on that
+machine to run `ghostel-tmux-attach' in and NAME the exact session
+name.  A machine without a tmux server, or one that cannot be reached,
+is left out."
+  (let* ((own-host (file-remote-p
+                    (buffer-local-value 'default-directory controller)
+                    'host))
+         entries)
+    (dolist (dir (vmacs-ghostel--connected-remote-dirs))
+      (unless (and own-host (equal (file-remote-p dir 'host) own-host))
+        (let ((result (ignore-errors
+                        (let ((default-directory dir))
+                          (ghostel-tmux--process-file
+                           "list-sessions"
+                           "-F" ghostel-tmux--session-rows-format)))))
+          (when (and result (eql 0 (car result)))
+            (let ((host (file-remote-p dir 'host))
+                  (names (mapcar #'car
+                                 (let ((default-directory dir))
+                                   (ghostel-tmux--parse-session-rows
+                                    (cdr result))))))
+              (dolist (name names)
+                (let ((label (concat name "@" host)))
+                  (while (assoc label entries)
+                    (setq label (concat label ":")))
+                  (push (cons label (cons dir name)) entries))))))))
+    (nreverse entries)))
+
+(defun vmacs-ghostel--pick-session-any (controller output)
+  "Prompt for a tmux session across machines and move CONTROLLER to it.
+CONTROLLER and OUTPUT are as for `ghostel-tmux--pick-session': OUTPUT
+lists the sessions of CONTROLLER's server.  The sessions attached on
+other servers of this host come after those, as `ghostel-tmux' offers
+them, and the sessions of the tmux servers of every other machine with
+a TRAMP connection come last, as NAME@HOST; picking one of those
+attaches the session on its machine with `ghostel-tmux-attach', which
+shows the one a controller of this Emacs has attached already.  A
+controller can end while the prompt is open."
+  (when (and (buffer-live-p controller) (not (active-minibuffer-window)))
+    (let* ((sessions
+            (with-current-buffer controller
+              (append
+               (cl-remove ghostel-tmux--session-id
+                          (ghostel-tmux--parse-session-rows
+                           (ghostel-tmux--decode-text output))
+                          :key #'cdr)
+               (ghostel-tmux--sessions-elsewhere)
+               (vmacs-ghostel--sessions-remote controller))))
+           (name (if sessions
+                     (with-local-quit
+                       (ghostel-tmux--completing-read-session
+                        "Switch to tmux session"
+                        (delete-dups (mapcar #'car sessions))))
+                   (message "Ghostel-tmux: No other tmux session")
+                   nil))
+           (target (cdr (assoc name sessions))))
+      (cond
+       ((bufferp target) (ghostel-tmux--show-session target))
+       ;; A session on another machine: attach it there.  An attach of
+       ;; a session this Emacs has a controller for shows that one.
+       ((consp target)
+        (let ((default-directory (car target)))
+          (ghostel-tmux-attach (cdr target))))
+       ((and target (buffer-live-p controller))
+        (with-current-buffer controller
+          (let ((other (ghostel-tmux--session-controller target)))
+            (cond
+             (other (ghostel-tmux--show-session other))
+             ((ghostel-tmux--controller-live-p)
+              (ghostel-tmux--cmd
+               (format "switch-client -t $%d" target)))))))))))
+
+(defun vmacs-ghostel-switch-session ()
+  "Switch to another tmux session, on this machine or a connected one.
+Like `ghostel-tmux-switch-session', with the sessions of the tmux
+servers of every machine this Emacs has a TRAMP connection to offered
+after this server's, as NAME@HOST; picking one of those attaches the
+session on its machine, see `vmacs-ghostel--pick-session-any'."
+  (interactive)
+  (let ((controller (ghostel-tmux--active-controller)))
+    (unless (buffer-live-p controller)
+      (user-error "Ghostel-tmux: No active controller"))
+    (with-current-buffer controller
+      (unless (ghostel-tmux--controller-live-p)
+        (user-error "Ghostel-tmux: Controller is not connected"))
+      (ghostel-tmux--queue-command
+       (format "list-sessions -F \"%s\"" ghostel-tmux--session-rows-format)
+       (lambda (output)
+         (when output
+           ;; A prompt cannot open while tmux's lines are handled.
+           (run-at-time 0 nil #'vmacs-ghostel--pick-session-any
+                        controller output)))))))
+
+;; `C-t s' offers the connected machines too.  One rebinding covers
+;; every user of the package's prefix map: pane buffers, the terminal
+;; it is installed in and takeover hosts.
+(define-key ghostel-tmux-prefix-map (kbd "s")
+            #'vmacs-ghostel-switch-session)
+
 (defun ghostel-reset-cursor-point ()
   "Move Emacs point to the terminal cursor position.
 `ghostel--cursor-pos' holds the viewport-relative (COL . ROW), so
