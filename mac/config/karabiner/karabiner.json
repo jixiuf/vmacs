@@ -319,7 +319,7 @@
                                 "from": {
                                     "key_code": "t",
                                     "modifiers": {
-                                        "mandatory": ["control"],
+                                      "mandatory": ["control","shift"],
                                         "optional": ["caps_lock"]
                                     }
                                 },
@@ -703,11 +703,11 @@
                                 "type": "basic"
                             },
                             {
-                                "description": "spacebar-d  toggle term",
+                                "description": "capslock-d  toggle term",
                                 "from": {
                                     "key_code": "d",
                                     "modifiers": {
-                                        "mandatory": ["left_command", "left_control"],
+                                        "mandatory": ["right_command", "right_option"],
                                         "optional": ["caps_lock"]
                                     }
                                 },
