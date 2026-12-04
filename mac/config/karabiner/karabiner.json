@@ -715,6 +715,79 @@
                                 "type": "basic"
                             },
                             {
+                                "description": "space-d  toggle term",
+                                "conditions": [
+                                    {
+                                        "bundle_identifiers": [
+                                            "^org\\.gnu\\.Emacs$",
+                                            "^org\\.neomacs$",
+                                            "^org\\.gnu\\.AquamacsEmacs$",
+                                            "^org\\.alacritty$",
+                                            "^com\\.googlecode\\.iterm2$",
+                                            "^org\\.gnu\\.Aquamacs$"
+                                        ],
+                                        "file_paths": [ "/usr/local/emacs/bin/emacs", "/usr/local/bin/emacs"],
+                                        "type": "frontmost_application_if"
+                                    }
+                                ],
+                              
+                                "from": {
+                                    "key_code": "d",
+                                    "modifiers": {
+                                        "mandatory": ["left_command", "left_control"],
+                                        "optional": ["caps_lock"]
+                                    }
+                                },
+                                "to": [
+                                    {
+                                        "key_code": "d",
+                                      "modifiers": ["command", "control","option"]
+                                    }
+                                ],
+                                "type": "basic"
+                            },
+                             {
+                                "description": "space-d  toggle term",
+                                "conditions": [
+                                    {
+                                        "bundle_identifiers": [
+                                            "^org\\.gnu\\.Emacs$",
+                                            "^org\\.neomacs$",
+                                            "^org\\.gnu\\.AquamacsEmacs$",
+                                            "^org\\.alacritty$",
+                                            "^com\\.googlecode\\.iterm2$",
+                                            "^org\\.gnu\\.Aquamacs$"
+                                        ],
+                                        "file_paths": [ "/usr/local/emacs/bin/emacs", "/usr/local/bin/emacs"],
+                                        "type": "frontmost_application_unless"
+                                    }
+                                ],
+                              
+                                "from": {
+                                    "key_code": "d",
+                                    "modifiers": {
+                                        "mandatory": ["left_command", "left_control"],
+                                        "optional": ["caps_lock"]
+                                    }
+                                },
+                               
+                               "to": [
+                                   { "shell_command": "/usr/local/bin/run-or-raise --toggle  --title 'GNU/Emacs' --cmd emacs" }
+                               ],
+                               "to_delayed_action": {
+                                   "to_if_invoked": [
+                                       {
+                                           "key_code": "o",
+                                           "modifiers": ["command", "control", "option"]
+                                       }
+                                   ]
+                               },
+                               "parameters": {
+                                   "basic.to_delayed_action_delay_milliseconds": 400
+                               },
+                                "type": "basic"
+                            },                          
+                            {
                                 "description": "spacebar-/  toggle mitmproxy",
                                 "from": {
                                     "key_code": "slash",
