@@ -417,7 +417,9 @@ the row must be offset by the scrollback line count."
 (defun vmacs-ghostel-disable-copy()
   (when (member major-mode '(ghostel-mode))
     (ghostel-readonly-exit)
-    (ghostel-reset-cursor-point)))
+    (ghostel-semi-char-mode)
+    (ghostel-reset-cursor-point)
+    (setq cursor-type 'bar)))
 
 (defun vmacs-ghostel-enable-copy()
   (when (member major-mode '(ghostel-mode))
@@ -428,7 +430,9 @@ the row must be offset by the scrollback line count."
                                  ghostel-latest
                                  ghostel
                                  ghostel-other))
-      (ghostel-line-mode))))
+      (ghostel-line-mode)
+      (ghostel-reset-cursor-point)
+      )))
 (with-eval-after-load 'ghostel
   (add-hook 'ghostel-tmux-attach-hook #'vmacs-ghostel--cd-after-attach))
 
