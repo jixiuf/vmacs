@@ -1,28 +1,5 @@
 ;;; -*- lexical-binding: t; -*-
 
-;; Tramp: run async remote processes on a dedicated connection
-;; (`ssh -t -t`) instead of the shared main connection.  Without this,
-;; vc-git's multi-stage dir-status chain (`git update-index` etc.) runs
-;; async commands on the main Tramp connection, and the stage callbacks
-;; then issue *synchronous* commands on the same locked connection
-;; (e.g. `vc-git--empty-db-p` -> `git rev-parse --verify HEAD`), which
-;; signals "Forbidden reentrant call of Tramp" and kills the
-;; connection ("Process has died", then a secondary
-;; "Wrong type argument: stringp nil" from tramp-signal-hook-function).
-(connection-local-set-profile-variables
- 'remote-direct-async '((tramp-direct-async-process . t)))
-(connection-local-set-profiles
- '(:application tramp :protocol "ssh") 'remote-direct-async)
-
-;; macOS reports POSIX PIPE_BUF = 512 from `getconf PIPE_BUF /', but the
-;; direct-async connection is a `-t -t' pty, not a pipe; the real limit is
-;; much higher.  Without this, vc-git commands (~600 chars with the env
-;; prefix) signal "Command too long" on macOS remotes.
-;; `tramp-connection-properties' only seeds a fresh connection cache, so
-;; run `M-x tramp-cleanup-all-connections' once after changing it.
-(with-eval-after-load 'tramp
-  (add-to-list 'tramp-connection-properties
-               (list "/ssh:ljmacjxf" "pipe-buf" 4096)))
 
 ;; smerge
 ;; cn next
@@ -40,7 +17,7 @@
  vc-handled-backends '(Git )         ;default '(RCS CVS SVN SCCS Bzr Git Hg Mtn Arch)
  vc-command-messages nil
  vc-find-revision-no-save t
- vc-dir-process-output-limit 9000
+ vc-dir-process-output-limit 20000
  vc-use-short-revision t
  vc-dir-show-key-binding-hints nil
  log-edit-hook nil
