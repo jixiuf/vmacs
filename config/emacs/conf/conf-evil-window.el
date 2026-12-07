@@ -199,6 +199,12 @@
       '(((lambda (bufname _)
            (memq this-command '(diff-goto-source vmacs-cancel-selection
                                                  vc-annotate-goto-line
+                                                 emagent emagent-sessions-visit
+                                                 emagent-list-sessions
+                                                 emagent-project
+                                                 emagent-diff-review
+                                                 emagent-region emagent-refine
+                                                 emagent-attach-region
                                                  flymake-show-project-diagnostics
                                                  vc-annotate-goto-revision-line
                                                  vc-annotate

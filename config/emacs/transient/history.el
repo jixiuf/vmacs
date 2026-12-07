@@ -1,4 +1,5 @@
-((ewm-transient nil)
+((emagent-menu nil)
+ (ewm-transient nil)
  (gnus-select-group nil)
  (magit-blame
   ("-w"))
