@@ -17,6 +17,7 @@
     (define-key helixel-goto-map "a" emagent-command-map))
   ;; C-x p a opens the project chat; C-x p p offers "Agent".
   (emagent-project-mode 1)
+  (setq emagent-placeholder nil)
   (setq emagent-default-agent "rpi agent")
   (add-to-list 'emagent-agents
                '("rpi agent" :command ("rpi" "--acp" "--bypass")
