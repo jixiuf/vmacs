@@ -258,26 +258,6 @@ based on the current context and previous history."
       (message (substitute-command-keys
                 "\\[dape-breakpoint-toggle] toggle breakpoint,\\[dape-breakpoint-remove-all]:clear breakpints \\[dape-info]:info \\[dape-dwim]:stop")))))
 
-;;;###autoload
-(defun vmacs-ai()
-  (interactive)
-  (let ((default-directory "~/Documents/jianguo/Daedalus/ai")
-        (name "*ai*"))
-    (with-current-buffer (generate-new-buffer name)
-      (org-mode)
-      (require 'conf-ai)
-      (yas-minor-mode 1)
-      (insert "\n*** ")
-      ;; (yas-expand-from-trigger-key)
-      (unless buffer-file-name
-        (setq buffer-file-name
-              (expand-file-name (format-time-string "%Y%m%d_%H%M%S.ai.txt" (current-time))
-                                "~/Documents/jianguo/Daedalus/ai")))
-      (set-buffer-modified-p nil)
-      (gptel-mode)
-      (helixel-insert)
-      (display-buffer (current-buffer) '(pop-to-buffer)))))
-
 
 ;;;###autoload
 (defun dired-mp4togif()

@@ -67,7 +67,6 @@
     "d" #'xref-find-definitions
     "," #'goto-last-change
     "." #'goto-last-change-reverse
-    "f" #'gptel-rewrite
     )
   (global-set-key (kbd "C-c g") g-map)
   (defvar-keymap meep-state-keymap-motion

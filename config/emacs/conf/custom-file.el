@@ -76,7 +76,7 @@
  '(package-selected-packages
    '(async avy beacon cape clipetty consult-dir copilot dape dired-filetype-face eglot-java embark
            embark-consult evil-textobj-tree-sitter exec-path-from-shell flex-x ghostel ghostel-tmux
-           git-link go-translate golden-ratio-scroll-screen goto-chg gptel gt helixel-mode kdl-mode
+           git-link go-translate golden-ratio-scroll-screen goto-chg gt helixel-mode kdl-mode
            leadkey liberime marginalia orderless package-lint pcre2el pi posframe rimel verb vundo
            web-mode wgrep with-editor yasnippet))
  '(package-vc-selected-packages

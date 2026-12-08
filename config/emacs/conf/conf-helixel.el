@@ -65,7 +65,7 @@
 (define-key helixel-goto-map "m" #'push-mark-command)
 (define-key helixel-goto-map "P" #'project-or-external-find-file)
 (define-key helixel-goto-map "," #'goto-last-change)
-(define-key helixel-goto-map "f" #'gptel-rewrite)
+(define-key helixel-goto-map "f" #'emagent)
 
 (global-set-key (kbd "C-c g") helixel-goto-map)
 (global-set-key (kbd "C-c v") helixel-view-map)
