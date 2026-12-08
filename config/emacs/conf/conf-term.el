@@ -414,25 +414,25 @@ the row must be offset by the scrollback line count."
           (move-to-column (car pos)))))))
 
 
-(defun vmacs-ghostel-disable-copy()
-  (when (member major-mode '(ghostel-mode))
-    (ghostel-readonly-exit)
-    (ghostel-semi-char-mode)
-    (ghostel-reset-cursor-point)
-    (setq cursor-type 'bar)))
+;; (defun vmacs-ghostel-disable-copy()
+;;   (when (member major-mode '(ghostel-mode))
+;;     (ghostel-readonly-exit)
+;;     (ghostel-semi-char-mode)
+;;     (ghostel-reset-cursor-point)
+;;     (setq cursor-type 'bar)))
 
-(defun vmacs-ghostel-enable-copy()
-  (when (member major-mode '(ghostel-mode))
-    (setq display-line-numbers nil)
-    (when (member this-command '(keyboard-quit
-                                 ;; helixel-normal-escape
-                                 helixel-insert-exit
-                                 ghostel-latest
-                                 ghostel
-                                 ghostel-other))
-      (ghostel-line-mode)
-      (ghostel-reset-cursor-point)
-      )))
+;; (defun vmacs-ghostel-enable-copy()
+;;   (when (member major-mode '(ghostel-mode))
+;;     (setq display-line-numbers nil)
+;;     (when (member this-command '(keyboard-quit
+;;                                  ;; helixel-normal-escape
+;;                                  helixel-insert-exit
+;;                                  ghostel-latest
+;;                                  ghostel
+;;                                  ghostel-other))
+;;       (ghostel-line-mode)
+;;       (ghostel-reset-cursor-point)
+;;       )))
 (with-eval-after-load 'ghostel
   (add-hook 'ghostel-tmux-attach-hook #'vmacs-ghostel--cd-after-attach))
 
@@ -445,8 +445,10 @@ the row must be offset by the scrollback line count."
   (define-key  ghostel-char-mode-map (kbd "C-s-<return>") #'ghostel-semi-char-mode)
   (helixel-define-key 'insert (kbd "C-s-v") #'ghostel-yank 'ghostel-mode)
   (helixel-define-key 'normal (kbd "C-s-v") #'ghostel-yank 'ghostel-mode)
-  (add-hook 'helixel-normal-state-hook 'vmacs-ghostel-enable-copy)
-  (add-hook 'helixel-insert-state-hook 'vmacs-ghostel-disable-copy))
+  ;; (add-hook 'helixel-normal-state-hook 'vmacs-ghostel-enable-copy)
+  ;; (add-hook 'helixel-insert-state-hook 'vmacs-ghostel-disable-copy)
+  (add-hook 'ghostel-mode-hook #'helixel-ghostel-mode)
+  )
 
 (provide 'conf-term)
 
