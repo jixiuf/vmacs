@@ -197,7 +197,9 @@
 ;; https://emacs-china.org/t/display-buffer-alist/8162/4
 (setq display-buffer-alist
       '(((lambda (bufname _)
-           (memq this-command '(diff-goto-source vmacs-cancel-selection
+           (or
+            ;; (memq last-command '(emagent-switch-session ))
+            (memq this-command '(diff-goto-source vmacs-cancel-selection
                                                  vc-annotate-goto-line
                                                  emagent emagent-sessions-visit
                                                  emagent-list-sessions
@@ -212,6 +214,7 @@
                                                  log-edit-done
                                                  push-button vc-git-stash-show-at-point
                                                  next-error previous-error compile-goto-error)))
+           )
          (display-buffer-same-window )
          (inhibit-same-window . nil))
         (vmacs-same-window-buffer
@@ -238,7 +241,7 @@
     )
   (or
    (memq (buffer-local-value 'major-mode (get-buffer bufname))
-         '(reka-mode))
+         '(reka-mode emagent-mode))
 
    (string-match-p (rx (or
                         "*Agenda Commands*"
