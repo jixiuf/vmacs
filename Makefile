@@ -1,4 +1,4 @@
-.PHONY: all emacs-compile elisp-compile deploy pi-exts
+.PHONY: all emacs-compile elisp-compile deploy pi-exts fx-settings-save
 # build-mac:
 # 	 ./configure --disable-ns-self-contained  --with-ns  --with-modules --with-tree-sitter;make -j 4;sudo make install
 
@@ -37,6 +37,13 @@ deploy:
 		rm -rf ~/.$$name ;\
 		$(LINK_CMD) $(PWD)/$$file ~/.$$name ;\
 	done
+	@-for file in dotc/*; do \
+		name=$$(echo "$${file#"dotc/"}" | tr ':' '/') ;\
+		rm -rf ~/.$$name ;\
+		mkdir -p "$$(dirname ~/.$$name)" ;\
+		cp $(PWD)/$$file ~/.$$name ;\
+		chmod 600 ~/.$$name ;\
+	done
 	@-rm -f ~/.notmuch-config.gpg
 	@-for file in doth/*; do \
 		link_name=$$(echo "$$file" | tr ':' '/'); \
@@ -73,6 +80,14 @@ deploy:
 	fi
 
 	make -C rime
+
+# dotc/ holds dotfiles fx refuses to load through a link (~/.fx/settings.json
+# is rejected as durable_path_unsafe), so they are copied instead of linked.
+# fx rewrites ~/.fx/settings.json when you change settings inside fx; run
+# `make fx-settings-save` to copy the current file back into dotc/.
+fx-settings-save:
+	cp ~/.fx/settings.json 'dotc/fx:settings.json'
+	chmod 600 'dotc/fx:settings.json'
 
 sudo:
 
