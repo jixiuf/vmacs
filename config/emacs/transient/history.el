@@ -1,6 +1,7 @@
 ((emagent-menu nil)
  (ewm-transient nil)
  (gnus-select-group nil)
+ (herdrel-menu nil)
  (magit-blame
   ("-w"))
  (magit-branch nil)
