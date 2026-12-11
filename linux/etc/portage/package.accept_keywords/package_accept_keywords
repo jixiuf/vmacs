@@ -108,7 +108,7 @@ app-i18n/librime ~amd64
 app-i18n/librime-lua ~amd64
 app-i18n/librime-octagram ~amd64
 media-gfx/timg ~amd64
-
+dev-util/herdr ~amd64
 # Local Variables:
 # mode: conf
 # End:
