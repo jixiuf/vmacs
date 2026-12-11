@@ -1,1 +1,225 @@
-{"provider": "deepseek", "providers": {"deepseek": {"protocol": "openai-chat-completions", "base_url": "https://api.deepseek.com", "auth": {"type": "bearer", "env": "DEEPSEEK_API_KEY"}, "fetch_models": true, "title_model": "deepseek-flash", "vision_model": "deepseek-flash", "model_metadata": {"deepseek-flash": {"context_window": 1000000, "max_output_tokens": 384000, "supports_tool_use": true, "supports_vision": true, "reasoning_efforts": {"off": {"thinking": {"type": "disabled"}}, "low": {"thinking": {"type": "enabled"}, "reasoning_effort": "low"}, "high": {"thinking": {"type": "enabled"}, "reasoning_effort": "high"}, "max": {"thinking": {"type": "enabled"}, "reasoning_effort": "max"}}}, "deepseek-v4-pro": {"context_window": 1000000, "max_output_tokens": 384000, "supports_tool_use": true, "supports_vision": false, "reasoning_efforts": {"off": {"thinking": {"type": "disabled"}}, "low": {"thinking": {"type": "enabled"}, "reasoning_effort": "low"}, "high": {"thinking": {"type": "enabled"}, "reasoning_effort": "high"}, "max": {"thinking": {"type": "enabled"}, "reasoning_effort": "max"}}}}}}, "models": {"deepseek": "deepseek-flash"}, "status_line": {"context": true, "session": true}}
+{
+  "provider": "deepseek",
+  "providers": {
+    "deepseek": {
+      "protocol": "openai-chat-completions",
+      "base_url": "https://api.deepseek.com",
+      "auth": {
+        "type": "command",
+        "command": [
+          "/usr/local/bin/authinfo-token", "-j", "deepseek.com"
+        ]
+      },
+      "fetch_models": true,
+      "title_model": "deepseek-flash",
+      "vision_model": "deepseek-flash",
+      "model_metadata": {
+        "deepseek-flash": {
+          "context_window": 1000000,
+          "max_output_tokens": 384000,
+          "supports_tool_use": true,
+          "supports_vision": true,
+          "reasoning_efforts": {
+            "off": {
+              "thinking": {
+                "type": "disabled"
+              }
+            },
+            "low": {
+              "thinking": {
+                "type": "enabled"
+              },
+              "reasoning_effort": "low"
+            },
+            "high": {
+              "thinking": {
+                "type": "enabled"
+              },
+              "reasoning_effort": "high"
+            },
+            "max": {
+              "thinking": {
+                "type": "enabled"
+              },
+              "reasoning_effort": "max"
+            }
+          }
+        },
+        "deepseek-v4-pro": {
+          "context_window": 1000000,
+          "max_output_tokens": 384000,
+          "supports_tool_use": true,
+          "supports_vision": false,
+          "reasoning_efforts": {
+            "off": {
+              "thinking": {
+                "type": "disabled"
+              }
+            },
+            "low": {
+              "thinking": {
+                "type": "enabled"
+              },
+              "reasoning_effort": "low"
+            },
+            "high": {
+              "thinking": {
+                "type": "enabled"
+              },
+              "reasoning_effort": "high"
+            },
+            "max": {
+              "thinking": {
+                "type": "enabled"
+              },
+              "reasoning_effort": "max"
+            }
+          }
+        }
+      }
+    },
+    "zai": {
+      "protocol": "openai-chat-completions",
+      "base_url": "https://api.z.ai/api/paas/v4",
+      "auth": {
+        "type": "command",
+        "command": [
+          "/usr/local/bin/authinfo-token", "-j", "z.ai"
+        ]
+      },
+      "fetch_models": true,
+      "title_model": "glm-5.3-flash",
+      "vision_model": "glm-5.3-flash",
+      "model_defaults": {
+        "context_window": 131072,
+        "max_output_tokens": 65536,
+        "supports_tool_use": true,
+        "supports_vision": false
+      },
+      "model_metadata": {
+        "glm-5.4": {
+          "context_window": 1048576,
+          "max_output_tokens": 131072,
+          "supports_tool_use": true,
+          "supports_vision": true,
+          "reasoning_efforts": {
+            "low": {
+              "thinking": {
+                "type": "enabled"
+              },
+              "reasoning_effort": "low"
+            },
+            "high": {
+              "thinking": {
+                "type": "enabled"
+              },
+              "reasoning_effort": "high"
+            },
+            "max": {
+              "thinking": {
+                "type": "enabled"
+              },
+              "reasoning_effort": "max"
+            }
+          }
+        },
+        "glm-5.3": {
+          "context_window": 1048576,
+          "max_output_tokens": 131072,
+          "supports_tool_use": true,
+          "supports_vision": false,
+          "reasoning_efforts": {
+            "low": {
+              "thinking": {
+                "type": "enabled"
+              },
+              "reasoning_effort": "low"
+            },
+            "high": {
+              "thinking": {
+                "type": "enabled"
+              },
+              "reasoning_effort": "high"
+            },
+            "max": {
+              "thinking": {
+                "type": "enabled"
+              },
+              "reasoning_effort": "max"
+            }
+          }
+        },
+        "glm-5.3-flash": {
+          "context_window": 1048576,
+          "max_output_tokens": 131072,
+          "supports_tool_use": true,
+          "supports_vision": true,
+          "reasoning_efforts": {
+            "low": {
+              "thinking": {
+                "type": "enabled"
+              },
+              "reasoning_effort": "low"
+            },
+            "high": {
+              "thinking": {
+                "type": "enabled"
+              },
+              "reasoning_effort": "high"
+            },
+            "max": {
+              "thinking": {
+                "type": "enabled"
+              },
+              "reasoning_effort": "max"
+            }
+          }
+        },
+        "glm-5.3-flashx": {
+          "context_window": 1048576,
+          "max_output_tokens": 131072,
+          "supports_tool_use": true,
+          "supports_vision": true,
+          "reasoning_efforts": {
+            "low": {
+              "thinking": {
+                "type": "enabled"
+              },
+              "reasoning_effort": "low"
+            },
+            "high": {
+              "thinking": {
+                "type": "enabled"
+              },
+              "reasoning_effort": "high"
+            },
+            "max": {
+              "thinking": {
+                "type": "enabled"
+              },
+              "reasoning_effort": "max"
+            }
+          }
+        },
+        "glm-4.6": {
+          "context_window": 204800,
+          "max_output_tokens": 131072,
+          "supports_tool_use": true,
+          "supports_vision": false
+        }
+      }
+    }
+  },
+  "models": {
+    "deepseek": "deepseek-flash",
+    "zai": "glm-5.4"
+  },
+  "status_line": {
+    "context": true,
+    "session": true
+  },
+  "effort": "auto",
+  "fast_mode": false,
+  "ultrafast_mode": false,
+  "fast_mode_model_bound": true
+}

@@ -1,0 +1,71 @@
+#!/bin/sh
+# Prints the token for one host from ~/.authinfo.gpg.
+#
+# Usage: authinfo-token [-j] <host>
+#   Without -j: the token itself, so it can be used directly, e.g.
+#     curl -H "Authorization: Bearer $(authinfo-token z.ai)" ...
+#   With -j: {"token":"..."}, for fx's command auth. fx runs this without a
+#   shell and without a TTY, so stdout must be exactly one JSON object and
+#   stderr's first line is shown to the user on failure.
+#
+# The key is read from ~/.authinfo.gpg on every run; fx caches the token per
+# process, so this runs about once per fx launch (and again after a 401).
+#
+# The first "machine <host> ... password <secret>" line whose machine is the
+# host or a subdomain of it wins. Examples: authinfo-token z.ai,
+# authinfo-token -j deepseek.com.
+set -u
+
+PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+export PATH
+
+usage() { echo "authinfo-token: usage: authinfo-token [-j] <host>" >&2; exit 2; }
+
+json=0
+host=
+for arg in "$@"; do
+  case $arg in
+    -j) json=1 ;;
+    -*) usage ;;
+    *) if [ -n "$host" ]; then usage; fi; host=$arg ;;
+  esac
+done
+[ -n "$host" ] || usage
+case $host in
+  *[[:space:]]*) echo "authinfo-token: host must not contain whitespace" >&2; exit 2 ;;
+esac
+
+command -v gpg >/dev/null 2>&1 || { echo "authinfo-token: gpg not on PATH" >&2; exit 1; }
+
+authinfo="$HOME/.authinfo.gpg"
+[ -r "$authinfo" ] || { echo "authinfo-token: $authinfo is not readable" >&2; exit 1; }
+
+if ! plain=$(gpg -q --no-tty --for-your-eyes-only --pinentry-mode ask -d "$authinfo" 2>/dev/null); then
+  echo "authinfo-token: gpg could not decrypt $authinfo" >&2
+  exit 1
+fi
+
+# First "machine <host or subdomain> ... password <secret>" line, by suffix
+# match on the machine field. CR is dropped so a CRLF file cannot put a control
+# byte in the token.
+key=$(printf '%s\n' "$plain" | tr -d '\r' | awk -v host="$host" '
+  $1 == "machine" {
+    machine = $2
+    suffix = "." host
+    if (machine != host) {
+      if (length(machine) <= length(suffix)) next
+      if (substr(machine, length(machine) - length(suffix) + 1) != suffix) next
+    }
+    for (i = 3; i < NF; i++) if ($i == "password") { print $(i + 1); exit }
+  }')
+unset plain
+
+[ -n "$key" ] || { echo "authinfo-token: no machine $host ... password ... line in $authinfo" >&2; exit 1; }
+
+if [ "$json" -eq 1 ]; then
+  # Escape backslashes and double quotes so the token stays valid JSON.
+  escaped=$(printf '%s' "$key" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')
+  printf '{"token":"%s"}' "$escaped"
+else
+  printf '%s\n' "$key"
+fi

@@ -19,6 +19,8 @@
   (emagent-project-mode 1)
   (setq emagent-placeholder nil)
   (setq emagent-default-agent "fx")
+  ;; (setq emagent-default-agent "rpi")
+  (setq emagent-permission-policy 'allow)
   (add-to-list 'emagent-agents
                '("rpi" :command ("rpi" "--acp" "--bypass")
                  :environment ()))
@@ -26,39 +28,7 @@
   ;; for permissions, or "--full-access" to skip fx's permission checks.
   (add-to-list 'emagent-agents
                '("fx" :command ("fx" "acp")
-                 :environment ()))
-  ;; fx reads its provider key from the environment
-  ;; (providers.NAME.auth.env in ~/.fx/settings.json), and a daemon or GUI
-  ;; Emacs does not inherit the key that a shell function exports, so fx
-  ;; answers `initialize' with -32600 "authentication is unavailable".
-  ;; Read it from ~/.authinfo.gpg for the agent process only.
-  (defcustom conf-ai-fx-auth-host "api.deepseek.com"
-    "Authinfo host that holds the API key for fx's provider."
-    :type 'string
-    :group 'emagent)
-
-  (defun conf-ai--fx-api-key ()
-    "Return the API key of fx's provider from the auth source, or nil."
-    (require 'auth-source)
-    (when-let* ((entry (car (auth-source-search :host conf-ai-fx-auth-host
-                                                :max 1
-                                                :require '(:secret))))
-                (secret (plist-get entry :secret)))
-      (if (functionp secret) (funcall secret) secret)))
-
-  (defun conf-ai--connect-fx-with-key (connect name directory)
-    "Call CONNECT for NAME in DIRECTORY, giving fx its API key in the env."
-    (let* ((key (and (equal name "fx")
-                     (not (getenv "DEEPSEEK_API_KEY"))
-                     (conf-ai--fx-api-key)))
-           (process-environment
-            (if key
-                (cons (concat "DEEPSEEK_API_KEY=" key) process-environment)
-              process-environment)))
-      (funcall connect name directory)))
-
-  (when (fboundp 'emagent--connect)
-    (advice-add 'emagent--connect :around #'conf-ai--connect-fx-with-key)))
+                 :environment ())))
 
 
 (provide 'conf-ai)

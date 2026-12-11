@@ -550,9 +550,7 @@ alias pi=' gpg -q --no-tty -d ~/.authinfo.gpg > /dev/null; pi'
 # 所以指向真实路径；pi 自己同样认这个变量。
 export PI_CODING_AGENT_DIR="$HOME/vmacs/dots/pi/agent"
 
-# 从 ~/.authinfo.gpg 解出 deepseek key，只注入给本次 fx 进程（不落入当前 shell，不打印）
-function f(){
-    local key=$(gpg -q --pinentry-mode ${MODE:-ask} --for-your-eyes-only --no-tty -d ~/.authinfo.gpg 2>/dev/null |grep deepseek.com| awk '/password/ {print $NF}')
-    [[ -n "$key" ]] || { print -u2 "f: no deepseek key"; return 1; }
-    DEEPSEEK_API_KEY="$key" fx "$@"
-}
+
+
+# rpi im-message: 从 lark-cli 凭据动态读取飞书应用密钥（不落第二份盘）
+# export RPI_FEISHU_APP_SECRET="$(authinfo-token feishu-chat)"
