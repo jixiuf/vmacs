@@ -180,9 +180,11 @@ screen already - is the one displayed.  Returns that buffer."
     (user-error "Lazy-term: could not connect to Herdr Core"))
   (let* ((records (lazy-term--records kind))
          (target (lazy-term--target-record records)))
-    ;; The other app goes first, so both are never on screen together.
+    ;; The other app goes first, so both are never on screen together, and
+    ;; Herdr's overviews go too: only this app's buffers may reach the tab line.
     (unless lazy-term--opening
       (lazy-term--hide (if (eq kind 'shell) 'agent 'shell))
+      (lazy-term--kill-overviews)
       (dolist (record records)
         (lazy-term--buffer-for record kind)))
     (if target
@@ -219,6 +221,18 @@ the remote prefix."
 
 ;;; Hiding an app
 
+(defun lazy-term--kill-overviews ()
+  "Kill Herdr's overview buffers: `*herdrel-agents*' and `*herdrel-machines*'.
+They list terminals and agents rather than being one, so they belong to
+neither app; left alive they sit in the tab line next to the app's own
+buffers.  A window showing one moves to another buffer first."
+  (dolist (name '("*herdrel-agents*" "*herdrel-machines*"))
+    (when-let* ((buffer (get-buffer name)))
+      (dolist (window (get-buffer-window-list buffer nil t))
+        (with-selected-window window
+          (switch-to-buffer (other-buffer buffer t))))
+      (ignore-errors (kill-buffer buffer)))))
+
 (defun lazy-term--hide (kind)
   "Close every buffer of app KIND.
 The buffers are killed, so the app is really gone from Emacs: no window
@@ -227,10 +241,7 @@ detaches its attach stream and leaves the Core program running, so the
 next `lazy-term-show-*' attaches the same terminal again."
   (dolist (buffer (lazy-term--app-buffers kind))
     (ignore-errors (kill-buffer buffer)))
-  (when-let* ((window (selected-window))
-              (buffer (window-buffer window)))
-    (when (string-prefix-p "*herdrel" (buffer-name buffer))
-      (ignore-errors (bury-buffer buffer)))))
+  (lazy-term--kill-overviews))
 
 ;;; Which app the current buffer shows
 

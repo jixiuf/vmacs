@@ -203,6 +203,7 @@
                                                  vc-annotate-goto-line
                                                  herdrel-list
                                                  herdrel-agents
+                                                 herdrel-machines
                                                  emagent emagent-sessions-visit
                                                  emagent-list-sessions
                                                  emagent-project

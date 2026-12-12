@@ -85,7 +85,7 @@
 ;; 一般性的配置在 conf/conf-common.el 中
 (require 'conf-tabs)
 ;; (with-eval-after-load 'eshell (require 'conf-eshell)) ;
-;; (with-eval-after-load 'term (require 'conf-term)) ;
+(require 'conf-term)
 
 ;; gpg 自动加密解密文件相关
 (require 'conf-lsp)
