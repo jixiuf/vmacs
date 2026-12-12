@@ -3,21 +3,18 @@
 
  ;; (when (file-directory-p "~/repos/ghostel/")
  ;;   (add-to-list 'load-path "~/repos/ghostel/"))
-(autoload 'ghostel "ghostel" "" t)
-(autoload 'ghostel-other "ghostel" "" t)
-(autoload 'ghostel-latest "conf-term" "" t)
-(autoload 'ghostel-bury-buffer "conf-term" "" t)
 (declare-function herdrel-run "herdrel-ui" (&optional machine))
 (declare-function herdrel-attach "herdrel-ui" (address &optional resumed))
-;; Every terminal is a Herdr Core terminal now (see conf-term.el): a plain
-;; `ghostel' buffer is a local PTY that dies with Emacs, and
-;; `ghostel-other'/`ghostel-new' only made more of them.
+;; Two apps over Herdr Core, see lazy-term.el: the terminal app holds every
+;; shell of the machine, the agent app every agent.  Showing one closes the
+;; other, so only one app's buffers are in the tab line at a time.
 (global-set-key (kbd "C-s-<return>") #'herdrel-run)
 (global-set-key (kbd "C-s-M-<return>") #'herdrel-attach)
-(global-set-key (kbd "C-s-M-d") #'ghostel-latest)
-(global-set-key (kbd "C-s-M-o") #'ghostel-latest)
-(global-set-key (kbd "C-s-M-t") #'herdrel-run) ;xremapC-t ->
-(global-set-key (kbd "C-s-M-w") #'ghostel-bury-buffer)
+(global-set-key (kbd "C-s-d") #'lazy-term-toggle-terminal)
+;; (global-set-key (kbd "C-s-M-o") #'lazy-term-toggle-terminal)
+(global-set-key  (kbd "C-c f g") #'vmacs-ai)
+(global-set-key (kbd "C-s-s") #'lazy-term-toggle-agents) ;
+
 
 
 ;; (global-set-key (kbd "C-c s") #'save-all)
@@ -128,12 +125,6 @@
 
 (global-set-key (kbd "C-c t") 'org-agenda)   ;列出 todo list 等
 (global-set-key (kbd "C-c b") 'mode-line-other-buffer)
-(global-set-key  (kbd "C-c f g") #'vmacs-ai)
-(autoload 'herdrel-project-switch "herdrel-extras" "" t)
-(autoload 'herdrel-project-run "herdrel-extras" "" t)
-(declare-function herdrel-project-toggle-agent "conf-term" ())
-;; The agent window of the current project, in Herdr Core now.
-(global-set-key (kbd "C-s-s") #'herdrel-project-toggle-agent) ;
 
 (keymap-global-set  "C-c f m" (vmacs-defun switch-to-message
                       (if (equal (buffer-name) "*Messages*")

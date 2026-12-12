@@ -50,23 +50,23 @@ keymap:
         - set_mode: normal
         - { launch: ["/usr/local/bin/waybar-bg", "#2d4f67"] }
       # f4:  { launch: ["xremap","--client","type  helloworld@helloworld@helloworld helloworld@132ad20397704461481212.onwqaliyun.com\\n"] }
-  - name: Emacs Ghostel Term
-    application:
-      only: [emacs,Emacs]
-    window:
-      only: [/.*Ghostel.*/]
-      not: [/.*-pi\*.*/]
-    remap:
-      Super-C-d: 
-        - C-super-M-w           #bury buffer
-  - name: Emacs
-    application:
-      only: [emacs,Emacs]
-    remap:
-      # C-t: super-C-M-t
-      # C-t: { launch: ["sh","-c","niri-run-or-raise --cd --toggle --move-to-current-workspace-if-floating --hide-front-floating-window 'foot|foot-ws|bterm|dterm|Alacritty|kitty|org.wezfurlong.wezterm|Alacritty-ws' -- term.sh  --class=foot-ws --working-directory=$(cwd||echo $HOME) --tmux-session foot-ws " ] }
-      Super-C-d:  C-Super-M-d 
-      # super-C-t: { launch: ["sh","-c","niri-run-or-raise --cd --toggle --move-to-current-workspace-if-floating --hide-front-floating-window 'foot|foot-ws|bterm|dterm|Alacritty|kitty|org.wezfurlong.wezterm|Alacritty-ws' -- term.sh  --class=dterm --working-directory=$(cwd||echo $HOME) --tmux-session dterm " ] }
+  # - name: Emacs Ghostel Term
+  #   application:
+  #     only: [emacs,Emacs]
+  #   window:
+  #     only: [/.*Ghostel.*/]
+  #     not: [/.*-pi\*.*/ , /.* fx .*/]
+  #   remap:
+  #     Super-C-d: 
+  #       - C-super-M-w           #bury buffer
+  # - name: Emacs
+  #   application:
+  #     only: [emacs,Emacs]
+  #   remap:
+  #     # C-t: super-C-M-t
+  #     # C-t: { launch: ["sh","-c","niri-run-or-raise --cd --toggle --move-to-current-workspace-if-floating --hide-front-floating-window 'foot|foot-ws|bterm|dterm|Alacritty|kitty|org.wezfurlong.wezterm|Alacritty-ws' -- term.sh  --class=foot-ws --working-directory=$(cwd||echo $HOME) --tmux-session foot-ws " ] }
+  #     Super-C-d:  C-Super-M-d 
+  #     # super-C-t: { launch: ["sh","-c","niri-run-or-raise --cd --toggle --move-to-current-workspace-if-floating --hide-front-floating-window 'foot|foot-ws|bterm|dterm|Alacritty|kitty|org.wezfurlong.wezterm|Alacritty-ws' -- term.sh  --class=dterm --working-directory=$(cwd||echo $HOME) --tmux-session dterm " ] }
       
   - name: firefox
     application:
@@ -123,7 +123,7 @@ keymap:
       super-C-g: { launch: ["emacsclient","--eval","(wayland-run-or-raise-wechat)"] }
       super-C-3: { launch: ["emacsclient","--eval","(wayland-run-or-raise-Bytedance-feishu)"] }
       super-C-8: { launch: ["emacsclient","--eval","(wayland-run-or-raise-keepassxc)"] }
-      Super-C-d:  C-Super-M-d 
+      # Super-C-d:  C-Super-M-d 
       
       # mitmweb --mode wireguard
       Super-C-slash: { launch: ["emacsclient","--eval","(wayland-run-or-raise-mitp)"] }

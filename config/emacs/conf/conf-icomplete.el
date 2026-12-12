@@ -166,6 +166,13 @@
                                     describe-function describe-variable
                                     yank-pop vmacs-complete
                                     pi-resume
+                                    herdrel-project-switch
+                                    herdrel-project-run
+                                    herdrel-run
+                                    herdrel-compose
+                                    herdrel-set-group
+                                    herdrel-kill
+                                    herdrel-switch
                                     pi-fork
                                     pi-search-prompt
                                     consult-dir consult-ripgrep

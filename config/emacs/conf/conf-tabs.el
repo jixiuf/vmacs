@@ -30,11 +30,21 @@
 ;; `vmacs-tab-line-cycle-tabs'）。
 
 (defun vmacs-ghostel-buffer-p (&optional buffer)
-  "Return non-nil if BUFFER (default: current buffer) is a ghostel terminal."
+  "Return non-nil if BUFFER (default: current buffer) is a Core terminal.
+`lazy-term-latest' opens a buffer for every shell of the machine in view,
+so the group holds those too.  Herdr's overview and machine buffers
+(`*herdrel-agents*', `*herdrel-machines*') belong to the same group: they
+only make sense next to the terminals they list."
   (let ((buffer (or buffer (current-buffer))))
     (and (buffer-live-p buffer)
          (with-current-buffer buffer
-           (derived-mode-p 'ghostel-mode)))))
+           (or (derived-mode-p 'ghostel-mode)
+               ;; `herdrel-agents-mode' is defined only once herdrel loads.
+               (and (derived-mode-p 'herdrel-agents-mode)
+                    t)
+               (and (string-prefix-p "*herdrel" (buffer-name))
+                    (not (string-prefix-p "*herdrel events" (buffer-name)))
+                    (not (string-prefix-p " *" (buffer-name)))))))))
 
 (defun vmacs-ewm-surface-app (&optional buffer)
   "Return BUFFER's `ewm-surface-app', or nil when it has none.
@@ -143,9 +153,18 @@ re-seeding invisible to its own sort."
          (cycling (memq last-command
                         '(vmacs-tab-line-switch-to-prev-tab
                           vmacs-tab-line-switch-to-next-tab)))
-         (fresh (seq-filter (lambda (buf)
-                              (eq group (vmacs-tab-line-buffer-group buf)))
-                            (tab-line-tabs-window-buffers)))
+         ;; The window's own buffer history answers for most groups.  The
+         ;; `ghostel' group is not a history though: `lazy-term-latest'
+         ;; gives every live shell of the machine in view a buffer without a
+         ;; window, so the group is every live buffer that belongs to it.
+         (fresh (if (eq group 'ghostel)
+                    (seq-filter (lambda (buf)
+                                  (and (eq group (vmacs-tab-line-buffer-group buf))
+                                       (not (string-prefix-p " " (buffer-name buf)))))
+                                (buffer-list))
+                  (seq-filter (lambda (buf)
+                                (eq group (vmacs-tab-line-buffer-group buf)))
+                              (tab-line-tabs-window-buffers))))
          (old (seq-filter #'buffer-live-p
                           (window-parameter nil 'tab-line-buffers)))
          ;; Freeze only while cycling within the same group; any other

@@ -8,8 +8,6 @@
 (when (require 'herdrel nil t)
   (keymap-global-set "C-c a" herdrel-command-map))
 
-
-
 (setq-default term-prompt-regexp "^[^#$%>\n]*[#$%>] *") ;默认 regex 相当于没定义，term-bol 无法正常中转到开头处
 (setq ghostel-enable-osc52 t)
 (setq ghostel-ignore-cursor-change t)
@@ -18,19 +16,16 @@
 (with-eval-after-load 'ghostel
   (define-key  ghostel-mode-map (kbd "C-s-v") #'ghostel-yank)
   (define-key  ghostel-mode-map (kbd "C-c C-f") #'ghostel-char-mode)
-  (define-key  ghostel-mode-map (kbd "C-s-M-d") #'lazy-term-latest)
+  (helixel-define-key 'insert (kbd "C-t") #'herdrel-run 'ghostel-mode)
+  (helixel-define-key 'normal (kbd "C-t") #'herdrel-run 'ghostel-mode)
 
   (define-key  ghostel-mode-map (kbd "C-s-<return>") #'ghostel-char-mode)
   (define-key  ghostel-char-mode-map (kbd "C-s-<return>") #'ghostel-semi-char-mode)
-  (when vmacs-ghostel-terminal-prefix
-    (define-key ghostel-mode-map (kbd vmacs-ghostel-terminal-prefix)
-                vmacs-ghostel-terminal-map))
   (helixel-define-key 'insert (kbd "C-s-v") #'ghostel-yank 'ghostel-mode)
   (helixel-define-key 'normal (kbd "C-s-v") #'ghostel-yank 'ghostel-mode)
   ;; (add-hook 'helixel-normal-state-hook 'vmacs-ghostel-enable-copy)
   ;; (add-hook 'helixel-insert-state-hook 'vmacs-ghostel-disable-copy)
-  (add-hook 'ghostel-mode-hook #'helixel-ghostel-mode)
-  )
+  (add-hook 'ghostel-mode-hook #'helixel-ghostel-mode))
 
 (provide 'conf-term)
 
