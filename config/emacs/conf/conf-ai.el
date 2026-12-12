@@ -12,7 +12,6 @@
 (add-to-list 'load-path "~/vmacs/config/emacs/elpa/emagent/emagent-acp-client")
 (add-to-list 'load-path "~/vmacs/config/emacs/elpa/emagent/emagent")
 (when (require 'emagent nil t)
-  (keymap-global-set "C-c a" emagent-command-map)
   (with-eval-after-load 'helixel
     (define-key helixel-goto-map "a" emagent-command-map))
   ;; C-x p a opens the project chat; C-x p p offers "Agent".

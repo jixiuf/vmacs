@@ -74,19 +74,19 @@
  '(outline-minor-mode-cycle-filter 'bolp)
  '(outline-minor-mode-use-buttons 'in-margins)
  '(package-selected-packages
-   '(async avy beacon cape clipetty consult-dir copilot dape dired-filetype-face eglot-java embark
+   '(async avy beacon cape clipetty consult-dir  dape dired-filetype-face eglot-java embark
            embark-consult evil-textobj-tree-sitter exec-path-from-shell flex-x ghostel ghostel-tmux
-           git-link go-translate golden-ratio-scroll-screen goto-chg gt helixel-mode kdl-mode
-           leadkey liberime marginalia orderless package-lint pcre2el pi posframe rimel verb vundo
-           web-mode wgrep with-editor yasnippet))
+           git-link go-translate golden-ratio-scroll-screen goto-chg gt helixel-mode herdrel
+           kdl-mode leadkey liberime marginalia orderless package-lint pcre2el posframe rimel
+           verb vundo web-mode wgrep with-editor yasnippet))
  '(package-vc-selected-packages
-   '((ghostel-tmux :url "https://github.com/dakra/ghostel-tmux.git" :branch "main")
+   '((herdrel :url "https://github.com/ChyuWei/herdrel.git")
+     (ghostel-tmux :url "https://github.com/dakra/ghostel-tmux.git" :branch "main")
+     (ghostel :url "https://github.com/dakra/ghostel.git" :branch "main")
      (flex-x :url "https://github.com/kn66/flex-x")
-     (pi :url "https://github.com/ananthakumaran/pi.el.git" :branch "master")
      (leadkey :url "https://github.com/jixiuf/emacs-leadkey.git" :branch "main")
      (helixel-mode :url "https://github.com/jixiuf/helixel-mode.git" :branch "main")
-     (rimel :url "https://github.com/jixiuf/rimel.git")
-     (copilot :url "https://github.com/copilot-emacs/copilot.el" :branch "main")))
+     (rimel :url "https://github.com/jixiuf/rimel.git")))
  '(pi-coding-agent-input-window-height 3)
  '(proced-enable-color-flag t)
  '(proced-format 'long)
