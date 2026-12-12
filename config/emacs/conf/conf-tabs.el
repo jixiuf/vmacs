@@ -43,7 +43,6 @@ only make sense next to the terminals they list."
                (and (derived-mode-p 'herdrel-agents-mode)
                     t)
                (and (string-prefix-p "*herdrel" (buffer-name))
-                    (not (string-prefix-p "*herdrel events" (buffer-name)))
                     (not (string-prefix-p " *" (buffer-name)))))))))
 
 (defun vmacs-ewm-surface-app (&optional buffer)
