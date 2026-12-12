@@ -201,6 +201,8 @@
             ;; (memq last-command '(emagent-switch-session ))
             (memq this-command '(diff-goto-source vmacs-cancel-selection
                                                  vc-annotate-goto-line
+                                                 herdrel-list
+                                                 herdrel-agents
                                                  emagent emagent-sessions-visit
                                                  emagent-list-sessions
                                                  emagent-project

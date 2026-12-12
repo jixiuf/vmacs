@@ -7,11 +7,16 @@
 (autoload 'ghostel-other "ghostel" "" t)
 (autoload 'ghostel-latest "conf-term" "" t)
 (autoload 'ghostel-bury-buffer "conf-term" "" t)
-(global-set-key (kbd "C-s-<return>") #'ghostel)
-(global-set-key (kbd "C-s-M-<return>") #'ghostel-other)
+(declare-function herdrel-run "herdrel-ui" (&optional machine))
+(declare-function herdrel-attach "herdrel-ui" (address &optional resumed))
+;; Every terminal is a Herdr Core terminal now (see conf-term.el): a plain
+;; `ghostel' buffer is a local PTY that dies with Emacs, and
+;; `ghostel-other'/`ghostel-new' only made more of them.
+(global-set-key (kbd "C-s-<return>") #'herdrel-run)
+(global-set-key (kbd "C-s-M-<return>") #'herdrel-attach)
 (global-set-key (kbd "C-s-M-d") #'ghostel-latest)
 (global-set-key (kbd "C-s-M-o") #'ghostel-latest)
-(global-set-key (kbd "C-s-M-t") #'ghostel-new) ;xremapC-t ->
+(global-set-key (kbd "C-s-M-t") #'herdrel-run) ;xremapC-t ->
 (global-set-key (kbd "C-s-M-w") #'ghostel-bury-buffer)
 
 
@@ -124,7 +129,11 @@
 (global-set-key (kbd "C-c t") 'org-agenda)   ;列出 todo list 等
 (global-set-key (kbd "C-c b") 'mode-line-other-buffer)
 (global-set-key  (kbd "C-c f g") #'vmacs-ai)
-(global-set-key (kbd "C-s-s") #'ghostel-pi-project-toggle-chat) ;
+(autoload 'herdrel-project-switch "herdrel-extras" "" t)
+(autoload 'herdrel-project-run "herdrel-extras" "" t)
+(declare-function herdrel-project-toggle-agent "conf-term" ())
+;; The agent window of the current project, in Herdr Core now.
+(global-set-key (kbd "C-s-s") #'herdrel-project-toggle-agent) ;
 
 (keymap-global-set  "C-c f m" (vmacs-defun switch-to-message
                       (if (equal (buffer-name) "*Messages*")
