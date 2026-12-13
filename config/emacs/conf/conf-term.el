@@ -23,7 +23,7 @@
   (helixel-define-key 'normal (kbd "C-s-v") #'ghostel-yank 'ghostel-mode)
   ;; (add-hook 'helixel-normal-state-hook 'vmacs-ghostel-enable-copy)
   ;; (add-hook 'helixel-insert-state-hook 'vmacs-ghostel-disable-copy)
-  ;; (add-hook 'ghostel-mode-hook #'helixel-ghostel-mode)
+  (add-hook 'ghostel-mode-hook #'helixel-ghostel-mode)
   )
 
 
