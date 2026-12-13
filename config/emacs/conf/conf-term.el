@@ -27,42 +27,30 @@
   )
 
 
+(defun my-herdrel-tail (width)
+  "Return a formatter keeping the WIDTH-column tail of a path.
+Truncation goes right-to-left: leading segments are dropped and a
+leading \"…\" is prepended, so the most specific segment survives."
+  (lambda (str)
+    (let* ((total (string-width str))
+           (ell "…")
+           (room (- width (string-width ell))))
+      (if (<= total width)
+          str
+        (concat ell (truncate-string-to-width str total (- total room)))))))
+
 (when (require 'herdrel nil t)
   (setopt herdrel-machine-tramp-alist
           '(("apmprod" . "/ssh:apmprod:")
             ("ljmacjxf"    . "/ssh:@ljmacjxf:")))
 
-  ;; Herdrel cuts an overlong cell from its right, which drops the most
-  ;; specific part of a path.  Shorten here first so the tail survives, and
-  ;; leave padding to Herdrel: cells padded here would not match a column
-  ;; that Herdrel shrinks below its declared width.
-  (defun my-herdrel-last-columns (text columns)
-    "Return at most COLUMNS display columns from the end of TEXT."
-    (let ((chars (reverse (string-to-list text)))
-          (used 0)
-          (out nil))
-      (while (and chars (<= (+ used (char-width (car chars))) columns))
-        (setq used (+ used (char-width (car chars))))
-        (push (car chars) out)
-        (setq chars (cdr chars)))
-      (apply #'string out)))
-  (defun my-herdrel-tail (width)
-    "Return a formatter that keeps the end of a value within WIDTH.
-WIDTH counts display columns, not characters, so wide CJK titles and
-ASCII paths both fit.  Cells are not padded here: Herdrel pads every
-column but the last, and its own truncation then never fires."
-    (lambda (text)
-      (let ((text (or text ""))
-            (keep (- width (string-width "…"))))
-        (if (<= (string-width text) width)
-            text
-          (concat "…" (my-herdrel-last-columns text keep))))))
   (setq herdrel-agents-columns
         `((pin  1) status  program
           name (group  10)
           address status-duration
-          (cwd   28 28 ,(my-herdrel-tail 28))
-          title))
+          title
+          (cwd    30 30 ,(my-herdrel-tail 30))))
+
   (setopt herdrel-vt-osc52-agents '("fx"))
   (setq herdrel-agent-command "fx")
   (setq herdrel-rpc-log-size 0)
