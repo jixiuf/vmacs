@@ -170,6 +170,8 @@
                                     herdrel-project-run
                                     herdrel-run
                                     herdrel-compose
+                                    herdrel-send-region
+                                    herdrel-send
                                     herdrel-set-group
                                     herdrel-kill
                                     herdrel-switch
