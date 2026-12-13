@@ -31,10 +31,23 @@
   (setopt herdrel-machine-tramp-alist
           '(("apmprod" . "/ssh:apmprod:")
             ("ljmacjxf"    . "/ssh:@ljmacjxf:")))
+
+  (defun my-herdrel-tail (width)
+    "Return a formatter keeping the last WIDTH-1 characters of a value.
+A `…' prefix marks the missing start; values that already fit are
+returned unchanged."
+    (lambda (text)
+      (let ((text (or text ""))
+            (keep (- width (string-width "…"))))
+        (if (<= (string-width text) width)
+            text
+          (concat "…" (substring text (- keep)))))))
   (setq herdrel-agents-columns
-        '((pin . 2) (status . 2) (program . 5 )
-          (name . 10) (group . 10)
-          (address . 12) (status-duration . 4)   (title . 40) cwd))
+        `((pin  1) status  program
+          name (group  10)
+          address status-duration
+          title
+          (cwd  40 40 ,(my-herdrel-tail 40))))
   (setopt herdrel-vt-osc52-agents '("fx"))
   (setq herdrel-agent-command "fx")
   (setq herdrel-rpc-log-size 0)
