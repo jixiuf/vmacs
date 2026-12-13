@@ -96,18 +96,22 @@ belongs to it; another machine's terminals never answer."
   (equal (herdrel-address-machine (plist-get record :address)) machine))
 
 (defun lazy-term--records (kind)
-  "Return the live terminals of this buffer's machine that KIND names.
+  "Return the live terminals of this machine that KIND names.
 KIND is `shell' for the terminal app and `agent' for the agent app.
-`herdrel-ui-ordered-terminals' answers `(RECORD . DEPTH)' pairs in
-Herdr's order, so the record is the car of each."
+`herdrel-state-terminals-list' answers the snapshot order, and the app
+picks the terminal to show itself, so the overview's own ordering - which
+exists to nest sub-agents under parents - is not wanted here."
   (let ((machine (lazy-term--machine)))
-    (seq-filter (lambda (record)
-                  (and (equal (plist-get record :state) "live")
-                       (not (member (plist-get record :reason)
-                                    '("signaled" "spawn_pending")))
-                       (lazy-term--on-machine-p record machine)
-                       (eq (lazy-term--record-kind record) kind)))
-                (mapcar #'car (herdrel-ui-ordered-terminals t)))))
+    ;; The list is already live-only; a terminal that is still spawning or
+    ;; already signaled has no screen worth attaching yet.
+    (seq-filter
+     (lambda (record)
+       (and (not (member (plist-get record :reason)
+                         '("signaled" "spawn_pending")))
+            (lazy-term--on-machine-p record machine)
+            (eq (lazy-term--record-kind record) kind)))
+     (and herdrel--state
+          (herdrel-state-terminals-list herdrel--state t)))))
 
 (defun lazy-term--reported-p (record)
   "Return non-nil when RECORD has ever reported an OSC 7501 status.
@@ -117,19 +121,31 @@ a turn above zero is the record of having reported one."
       (and (integerp (plist-get record :turn))
            (> (plist-get record :turn) 0))))
 
+(defun lazy-term--shell-argv-p (record)
+  "Return non-nil when Core started RECORD as a plain shell.
+Two shapes appear: the shell itself (`[\"/bin/zsh\"]'), and a command it
+runs for the terminal (`[\"sh\" \"-c\" \"zsh -f\"]').  Only the first is a
+shell started for its own sake; anything run through `-c' was a command,
+which is what starting an agent looks like before it reports a status."
+  (let ((argv (plist-get record :argv)))
+    (and (vectorp argv)
+         (length> argv 0)
+         (not (member "-c" (append argv nil))))))
+
 (defun lazy-term--record-kind (record)
   "Return the app RECORD belongs to: `agent' or `shell'.
 What matters is what the terminal ran, not what runs in it right now: an
 agent that quits and hands the terminal back to its shell is still the
 agent's terminal, so it must not move between the two apps each time its
 program starts or stops.  Before its first report - a terminal started a
-moment ago - the app its buffer was opened for answers, and a terminal
-this Emacs never opened is a plain shell."
+moment ago - the app its buffer was opened for answers; with no buffer to
+ask, the command Core started it with does."
   (cond
    ((lazy-term--reported-p record) 'agent)
    ((when-let* ((buffer (herdrel--live-buffer (plist-get record :address))))
       (buffer-local-value 'lazy-term--kind buffer)))
-   (t 'shell)))
+   ((lazy-term--shell-argv-p record) 'shell)
+   (t 'agent)))
 
 (defun lazy-term--buffer-kind (buffer)
   "Return the app BUFFER belongs to, `shell' or `agent'."
@@ -265,21 +281,27 @@ group without asking for a command.  Returns its buffer."
       (cdr (herdrel-create-terminal
             :cwd (lazy-term--create-directory)
             :on (lazy-term--machine)))
-    (unless (lazy-term--project-root)
-      (user-error "Lazy-term: not inside a `project.el' project"))
-    ;; `herdrel-project-run-agent' reads `default-directory' for the project,
-    ;; which is the caller's directory, not the terminal buffer shown after.
-    (let ((default-directory (lazy-term--origin))
-          ;; `herdrel-project-run-agent' prompts for a command when
-          ;; `current-prefix-arg' is set, and it is set here: our own C-u is
-          ;; what asked for a new agent.  Bind it nil so the default command
-          ;; runs without a prompt.
-          (current-prefix-arg nil)
-          ;; It runs `herdrel-agent-command'; this file's setting is what the
-          ;; two apps' owner expects, so it wins when it is set.
-          (herdrel-agent-command (or (lazy-term--agent-command)
-                                     herdrel-agent-command)))
-      (cdr (herdrel-project-run-agent)))))
+    (let ((machine (lazy-term--machine))
+          (root (lazy-term--project-root))
+          (command (or (lazy-term--agent-command) herdrel-agent-command)))
+      (cond
+       ;; A remote directory has no `project.el' project here and no local
+       ;; agent to start in: the agent runs there, in that directory.
+       (machine
+        (cdr (herdrel-create-terminal
+              :cwd (lazy-term--create-directory)
+              :on machine
+              :line command)))
+       ;; `herdrel-project-run-agent' reads `default-directory' for the
+       ;; project, so it must see the caller's, not the buffer shown before.
+       (root
+        (let ((default-directory root)
+              ;; It prompts for a command when `current-prefix-arg' is set,
+              ;; and it is set here: our own C-u asked for a new agent.
+              (current-prefix-arg nil)
+              (herdrel-agent-command command))
+          (cdr (herdrel-project-run-agent))))
+       (t (user-error "Lazy-term: not inside a `project.el' project"))))))
 
 (defun lazy-term--create-directory ()
   "Return the directory a new shell starts in.
