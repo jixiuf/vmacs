@@ -19,9 +19,15 @@
 ;; from anywhere else they show it.  That is the only difference between
 ;; them and `lazy-term-show-terminal' &c., which always do one thing.
 ;;
-;; Which terminal is shown first: a buffer already on screen, then one of
-;; the current `project.el' project, then the rest.  Nothing is ever typed
-;; into a terminal - no `cd', no keys.
+;; A terminal belongs to the agent app once it has reported an OSC 7501
+;; status, and to the terminal app until then; the report is remembered
+;; after the agent quits, so a terminal never moves between the apps.
+;;
+;; Which terminal is shown first: a buffer already on screen, else one of
+;; the current `project.el' project, else the one used last.  A project
+;; must be the terminal's own - a nested git repository is its own
+;; project, not part of the one above it.  Nothing is ever typed into a
+;; terminal - no `cd', no keys.
 ;;
 ;; A remote (TRAMP) directory limits both apps to that machine, matched
 ;; through `herdrel-machine-tramp-alist'.
@@ -33,20 +39,12 @@
 (require 'project)
 (require 'herdrel)
 
-(defcustom lazy-term-shell-programs
-  '("sh" "bash" "zsh" "fish" "nu" "nushell" "dash" "ash" "ksh" "mksh"
-    "pdksh" "oksh" "yash" "tcsh" "csh" "elvish" "xonsh" "osh" "oil" "ysh")
-  "Program names that count as a shell.
-A terminal Core gave one of these, still in the foreground, belongs to the
-terminal app; a terminal whose foreground is something else is an agent's."
-  :type '(repeat string)
-  :group 'lazy-term)
-
 (defcustom lazy-term-agent-command nil
   "Command a new project agent starts with.
 Used when `lazy-term-show-agents' - or its toggle with a prefix argument -
 has to start an agent.  Nil takes `vmacs-herdrel-agent-command' from
-`conf-term'; when both are nil the command is asked for in the minibuffer."
+`conf-term', and that nil in turn `herdrel-agent-command'.  The command is
+never asked for: a new agent is started with what the configuration says."
   :type '(choice (const :tag "Use conf-term's value" nil) string)
   :group 'lazy-term)
 
@@ -62,17 +60,11 @@ that `conf-term' defines, so both settings keep working."
            (not (string-empty-p vmacs-herdrel-agent-command))
            vmacs-herdrel-agent-command)))
 
-(defvar lazy-term--opening nil
-  "Non-nil while `lazy-term' is opening an app's buffers.
-Opening one buffer must not start opening the rest again.")
-
 ;;; Which terminals belong to which app
 
-(defun lazy-term-shell-program-p (program)
-  "Return non-nil when PROGRAM names a shell from `lazy-term-shell-programs'."
-  (and (stringp program)
-       (member (string-remove-prefix "-" (file-name-nondirectory program))
-               lazy-term-shell-programs)))
+(defvar-local lazy-term--kind nil
+  "The app this terminal buffer was opened for: `shell' or `agent'.
+Answers until the terminal reports a status of its own.")
 
 (defun lazy-term--machine ()
   "Return the Core machine the current buffer works on, nil for this host.
@@ -105,40 +97,38 @@ Herdr's order, so the record is the car of each."
                        (not (member (plist-get record :reason)
                                     '("signaled" "spawn_pending")))
                        (lazy-term--on-machine-p record machine)
-                       (eq (lazy-term--terminal-kind record) kind)))
+                       (eq (lazy-term--record-kind record) kind)))
                 (mapcar #'car (herdrel-ui-ordered-terminals t)))))
 
-(defun lazy-term--terminal-kind (record)
-  "Return `shell' when RECORD is a shell terminal, `agent' otherwise.
-Core started a shell, and either nothing has run in it yet or its
-foreground is still that shell.  An agent reports an OSC 7501 status, or
-names a program that is not a shell as its foreground."
-  (let ((argv (plist-get record :argv))
-        (foreground (plist-get (plist-get record :foreground) :name))
-        (status (plist-get record :status)))
-    (if (and (vectorp argv) (> (length argv) 0)
-             (lazy-term-shell-program-p (aref argv 0))
-             (or (null foreground)
-                 (lazy-term-shell-program-p foreground))
-             (null status))
-        'shell
-      'agent)))
+(defun lazy-term--reported-p (record)
+  "Return non-nil when RECORD has ever reported an OSC 7501 status.
+Core keeps a terminal's turn counter after clearing the status itself, so
+a turn above zero is the record of having reported one."
+  (or (plist-get record :status)
+      (and (integerp (plist-get record :turn))
+           (> (plist-get record :turn) 0))))
 
-;;; The buffers of an app
-
-(defvar-local lazy-term--kind nil
-  "The app this terminal buffer was opened for: `shell' or `agent'.
-Only a fallback: the Core record decides while the terminal is listed.")
+(defun lazy-term--record-kind (record)
+  "Return the app RECORD belongs to: `agent' or `shell'.
+What matters is what the terminal ran, not what runs in it right now: an
+agent that quits and hands the terminal back to its shell is still the
+agent's terminal, so it must not move between the two apps each time its
+program starts or stops.  Before its first report - a terminal started a
+moment ago - the app its buffer was opened for answers, and a terminal
+this Emacs never opened is a plain shell."
+  (cond
+   ((lazy-term--reported-p record) 'agent)
+   ((when-let* ((buffer (herdrel--live-buffer (plist-get record :address))))
+      (buffer-local-value 'lazy-term--kind buffer)))
+   (t 'shell)))
 
 (defun lazy-term--buffer-kind (buffer)
-  "Return the app BUFFER belongs to, `shell' or `agent'.
-The Core record answers while the terminal is listed; otherwise the kind
-the buffer was opened for does."
+  "Return the app BUFFER belongs to, `shell' or `agent'."
   (with-current-buffer buffer
     (if-let* ((address (bound-and-true-p herdrel-vt--address))
               (record (and herdrel--state
                            (herdrel-state-terminal herdrel--state address))))
-        (lazy-term--terminal-kind record)
+        (lazy-term--record-kind record)
       (or lazy-term--kind 'shell))))
 
 (defun lazy-term--app-buffers (kind)
@@ -155,8 +145,7 @@ the buffer was opened for does."
 (defun lazy-term--buffer-for (record kind)
   "Return RECORD's buffer, attaching it to KIND's app when missing."
   (or (herdrel--live-buffer (plist-get record :address))
-      (let* ((lazy-term--opening t)
-             (buffer (herdrel-open-terminal (plist-get record :address))))
+      (let ((buffer (herdrel-open-terminal (plist-get record :address))))
         (when (buffer-live-p buffer)
           (with-current-buffer buffer
             (setq lazy-term--kind kind)))
@@ -189,21 +178,35 @@ terminals belong to that project, not to `~/vmacs'."
            (string= (file-name-as-directory (expand-file-name own))
                     (file-name-as-directory (expand-file-name root)))))))
 
+(defun lazy-term--most-recent (records)
+  "Return the record of RECORDS that has seen the most activity.
+Core counts a terminal's turns as it runs, so the highest count is the
+one the owner used last, which is the one to bring back."
+  (seq-reduce (lambda (best record)
+                (if (> (or (plist-get record :turn) 0)
+                       (or (plist-get best :turn) 0))
+                    record
+                  best))
+              (cdr records) (car records)))
+
 (defun lazy-term--target-record (records)
   "Return the terminal of RECORDS to put on screen.
 Inside a project, only that project's terminal qualifies, and nil is
 returned when it has none - the caller then starts one, so every project
-gets its own agent instead of borrowing another project's.  Outside a
-project, the buffer on screen wins, then the first."
-  (let ((root (lazy-term--project-root)))
-    (if root
-        (seq-find (lambda (record) (lazy-term--in-project-p record root))
-                  records)
+gets its own agent instead of borrowing another project's.  Otherwise the
+buffer on screen wins, then the one used last."
+  (let* ((root (lazy-term--project-root))
+         (candidates (if root
+                         (seq-filter (lambda (record)
+                                       (lazy-term--in-project-p record root))
+                                     records)
+                       records)))
+    (when candidates
       (or (seq-find (lambda (record)
                       (eq (herdrel--live-buffer (plist-get record :address))
                           (current-buffer)))
-                    records)
-          (car records)))))
+                    candidates)
+          (lazy-term--most-recent candidates)))))
 
 (defun lazy-term--show (kind &optional force-new)
   "Show app KIND, closing the other app's buffers and attaching all its own.
@@ -225,34 +228,30 @@ KIND is started and shown instead of reusing one.  Returns that buffer."
          (target (unless force-new (lazy-term--target-record records))))
     ;; The other app goes first, so both are never on screen together, and
     ;; Herdr's overviews go too: only this app's buffers may reach the tab line.
-    (unless lazy-term--opening
-      (lazy-term--hide (if (eq kind 'shell) 'agent 'shell))
-      (lazy-term--kill-overviews)
-      (dolist (record records)
-        (lazy-term--buffer-for record kind)))
+    (lazy-term--hide (if (eq kind 'shell) 'agent 'shell))
+    (lazy-term--kill-overviews)
+    (dolist (record records)
+      (lazy-term--buffer-for record kind))
     (cond
      ;; FORCE-NEW: one more terminal of this app, shown.
      (force-new
-      (if lazy-term--opening
-          nil
-        (let ((buffer (lazy-term--create kind)))
-          (when (buffer-live-p buffer)
-            (with-current-buffer buffer
-              (setq lazy-term--kind kind))
-            (pop-to-buffer buffer (append display-buffer--same-window-action
-                                          '((category . comint)))))
-          buffer)))
+      (let ((buffer (lazy-term--create kind)))
+        (when (buffer-live-p buffer)
+          (with-current-buffer buffer
+            (setq lazy-term--kind kind))
+          (pop-to-buffer buffer (append display-buffer--same-window-action
+                                        '((category . comint)))))
+        buffer))
      (target
       (let ((buffer (lazy-term--buffer-for target kind)))
-        (when (and buffer (not lazy-term--opening))
+        (when buffer
           (pop-to-buffer buffer (append display-buffer--same-window-action
                                         '((category . comint)))))
         buffer))
      ;; Nothing of this kind on the machine, or none in this project:
      ;; make one rather than borrow another project's.
      (t
-      (unless lazy-term--opening
-        (lazy-term--create kind))))))
+      (lazy-term--create kind)))))
 
 (defun lazy-term--create (kind)
   "Start a terminal of app KIND: a shell here, or the project's agent.
