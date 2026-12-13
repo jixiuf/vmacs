@@ -79,7 +79,12 @@ source $ZSH/oh-my-zsh.sh
 # export iterm2_hostname=$(hostname) # hostname -f is slow (fix it)
 # source $ZSH/plugins/iterm2/iterm2_shell_integration.zsh
 # 加machine 及 提示符: "$ " 以方便emacs regexp 匹配prompt
-export   PROMPT="%{$fg[blue]%}%m%{$reset_color%} $PROMPT%{$fg[blue]%}$ %{$reset_color%}"
+# 自定义提示符，去掉 robbyrussell 主题自带的 ➜ 箭头。
+# 结构：主机名 + 当前目录 + git 状态 + "$ "
+PROMPT="%{$fg[blue]%}%m%{$reset_color%} "
+PROMPT+="%{$fg[cyan]%}%c%{$reset_color%} "
+PROMPT+='$(git_prompt_info)'
+PROMPT+="%{$fg[blue]%}$ %{$reset_color%}"
 # export   PROMPT="%{$fg[blue]%}%m%{$reset_color%} $PROMPT"
 
 #解决这个问题用 Ignore insecure directories and continue [y]
