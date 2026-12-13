@@ -32,22 +32,37 @@
           '(("apmprod" . "/ssh:apmprod:")
             ("ljmacjxf"    . "/ssh:@ljmacjxf:")))
 
+  ;; Herdrel cuts an overlong cell from its right, which drops the most
+  ;; specific part of a path.  Shorten here first so the tail survives, and
+  ;; leave padding to Herdrel: cells padded here would not match a column
+  ;; that Herdrel shrinks below its declared width.
+  (defun my-herdrel-last-columns (text columns)
+    "Return at most COLUMNS display columns from the end of TEXT."
+    (let ((chars (reverse (string-to-list text)))
+          (used 0)
+          (out nil))
+      (while (and chars (<= (+ used (char-width (car chars))) columns))
+        (setq used (+ used (char-width (car chars))))
+        (push (car chars) out)
+        (setq chars (cdr chars)))
+      (apply #'string out)))
   (defun my-herdrel-tail (width)
-    "Return a formatter keeping the last WIDTH-1 characters of a value.
-A `…' prefix marks the missing start; values that already fit are
-returned unchanged."
+    "Return a formatter that keeps the end of a value within WIDTH.
+WIDTH counts display columns, not characters, so wide CJK titles and
+ASCII paths both fit.  Cells are not padded here: Herdrel pads every
+column but the last, and its own truncation then never fires."
     (lambda (text)
       (let ((text (or text ""))
             (keep (- width (string-width "…"))))
         (if (<= (string-width text) width)
             text
-          (concat "…" (substring text (- keep)))))))
+          (concat "…" (my-herdrel-last-columns text keep))))))
   (setq herdrel-agents-columns
         `((pin  1) status  program
           name (group  10)
           address status-duration
-          title
-          (cwd  40 40 ,(my-herdrel-tail 40))))
+          (cwd   28 28 ,(my-herdrel-tail 28))
+          title))
   (setopt herdrel-vt-osc52-agents '("fx"))
   (setq herdrel-agent-command "fx")
   (setq herdrel-rpc-log-size 0)
