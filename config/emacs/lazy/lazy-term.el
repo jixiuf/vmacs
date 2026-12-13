@@ -66,19 +66,28 @@ that `conf-term' defines, so both settings keep working."
   "The app this terminal buffer was opened for: `shell' or `agent'.
 Answers until the terminal reports a status of its own.")
 
+(defvar lazy-term--caller-directory nil
+  "The `default-directory' the last command ran in.
+Every choice - project, machine, new terminal's directory - is about where
+the command was typed, not about the terminal buffer it displayed.")
+
+(defun lazy-term--origin ()
+  "Return the directory the command was invoked from."
+  (or lazy-term--caller-directory default-directory))
+
 (defun lazy-term--machine ()
-  "Return the Core machine the current buffer works on, nil for this host.
+  "Return the Core machine of this command's directory, nil for this host.
 A TRAMP directory is resolved through `herdrel-machine-tramp-alist', the
 map `herdrel' uses to build TRAMP paths; a prefix the map does not know
 falls back to the TRAMP host name, which is what Core names it by."
-  (when (and (stringp default-directory)
-             (file-remote-p default-directory))
-    (or (car (rassoc (string-remove-suffix "/" default-directory)
-                     herdrel-machine-tramp-alist))
-        (car (seq-find (lambda (entry)
-                         (string-prefix-p (cdr entry) default-directory))
+  (let ((dir (lazy-term--origin)))
+    (when (and (stringp dir) (file-remote-p dir))
+      (or (car (rassoc (string-remove-suffix "/" dir)
                        herdrel-machine-tramp-alist))
-        (file-remote-p default-directory 'host))))
+          (car (seq-find (lambda (entry)
+                           (string-prefix-p (cdr entry) dir))
+                         herdrel-machine-tramp-alist))
+          (file-remote-p dir 'host)))))
 
 (defun lazy-term--on-machine-p (record machine)
   "Return non-nil when RECORD runs on MACHINE.
@@ -151,15 +160,9 @@ this Emacs never opened is a plain shell."
             (setq lazy-term--kind kind)))
         buffer)))
 
-(defvar lazy-term--caller-directory nil
-  "The `default-directory' the last command ran in.
-Reading it at entry keeps the project choice about where the command was
-typed, not about the terminal buffer a previous command displayed.")
-
 (defun lazy-term--project-root ()
   "Return the `project.el' root of the directory the command ran in, or nil."
-  (ignore-errors
-    (herdrel-project-root (or lazy-term--caller-directory default-directory))))
+  (ignore-errors (herdrel-project-root (lazy-term--origin))))
 
 (defun lazy-term--project-root-of (dir)
   "Return the `project.el' root DIR belongs to, or nil.
@@ -226,10 +229,10 @@ KIND is started and shown instead of reusing one.  Returns that buffer."
          ;; Inside a project with no terminal of this app, none is a target:
          ;; one gets started, so each project keeps its own agent.
          (target (unless force-new (lazy-term--target-record records))))
-    ;; The other app goes first, so both are never on screen together, and
-    ;; Herdr's overviews go too: only this app's buffers may reach the tab line.
+    ;; The other app goes first, so both are never on screen together;
+    ;; `lazy-term--hide' takes Herdr's overviews with it, so only this app's
+    ;; buffers may reach the tab line.
     (lazy-term--hide (if (eq kind 'shell) 'agent 'shell))
-    (lazy-term--kill-overviews)
     (dolist (record records)
       (lazy-term--buffer-for record kind))
     (cond
@@ -266,7 +269,7 @@ group without asking for a command.  Returns its buffer."
       (user-error "Lazy-term: not inside a `project.el' project"))
     ;; `herdrel-project-run-agent' reads `default-directory' for the project,
     ;; which is the caller's directory, not the terminal buffer shown after.
-    (let ((default-directory (or lazy-term--caller-directory default-directory))
+    (let ((default-directory (lazy-term--origin))
           ;; `herdrel-project-run-agent' prompts for a command when
           ;; `current-prefix-arg' is set, and it is set here: our own C-u is
           ;; what asked for a new agent.  Bind it nil so the default command
@@ -282,7 +285,7 @@ group without asking for a command.  Returns its buffer."
   "Return the directory a new shell starts in.
 That is the directory the command ran in; a remote machine's shell takes
 its own path, the TRAMP file name without the remote prefix."
-  (let ((dir (or lazy-term--caller-directory default-directory)))
+  (let ((dir (lazy-term--origin)))
     (if (file-remote-p dir)
         (file-local-name dir)
       dir)))
