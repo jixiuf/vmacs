@@ -7,7 +7,9 @@
       "auth": {
         "type": "command",
         "command": [
-          "/usr/local/bin/authinfo-token", "-j", "deepseek.com"
+          "/usr/local/bin/authinfo-token",
+          "-j",
+          "deepseek.com"
         ]
       },
       "fetch_models": true,
@@ -84,7 +86,9 @@
       "auth": {
         "type": "command",
         "command": [
-          "/usr/local/bin/authinfo-token", "-j", "z.ai"
+          "/usr/local/bin/authinfo-token",
+          "-j",
+          "z.ai"
         ]
       },
       "fetch_models": true,
@@ -216,7 +220,8 @@
   },
   "status_line": {
     "context": true,
-    "session": true
+    "session": true,
+    "workspace": true
   },
   "effort": "auto",
   "fast_mode": false,
