@@ -42,7 +42,7 @@ leading \"…\" is prepended, so the most specific segment survives."
 (when (require 'herdrel nil t)
   (setopt herdrel-machine-tramp-alist
           '(("apmprod" . "/ssh:apmprod:")
-            ("ljmacjxf"    . "/ssh:@ljmacjxf:")))
+            ("ljmacjxf"    . "/ssh:ljmacjxf:")))
 
   (setq herdrel-agents-columns
         `((pin  1) status  program
