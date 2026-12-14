@@ -602,7 +602,7 @@
                                         "key_code": "spacebar",
                                         "modifiers": ["left_control"]
                                     },
-                                    { "shell_command": "/usr/local/bin/run-or-raise --toggle --title 'GNU/Emacs' --cmd emacs" }
+                                    { "shell_command": "/usr/local/bin/run-or-raise --toggle --title 'GNU/Emacs' --exec emacs --cmd emacs" }
                                 ],
                                 "type": "basic"
                             },
@@ -615,7 +615,7 @@
                                         "optional": ["caps_lock"]
                                     }
                                 },
-                                "to": [{ "shell_command": "/usr/local/bin/run-or-raise --toggle  --title 'GNU/Emacs' --cmd emacs" }],
+                                "to": [{ "shell_command": "/usr/local/bin/run-or-raise --toggle  --title 'GNU/Emacs' --exec emacs --cmd emacs" }],
                                 "type": "basic"
                             },
                             {
@@ -772,7 +772,7 @@
                                 },
                                
                                "to": [
-                                   { "shell_command": "/usr/local/bin/run-or-raise --toggle  --title 'GNU/Emacs' --cmd emacs" }
+                                   { "shell_command": "/usr/local/bin/run-or-raise --toggle  --title 'GNU/Emacs' --exec emacs --cmd emacs" }
                                ],
                                "to_delayed_action": {
                                    "to_if_invoked": [

@@ -105,6 +105,17 @@ func checkAccessibilityPermission() -> Bool {
     return AXIsProcessTrustedWithOptions(options)
 }
 
+// A single unresponsive app can block AXUIElementCopyAttributeValue for the
+// default ~6s per call. When Emacs is not running the tool falls back to
+// scanning every app's windows, so one wedged app could stall the whole
+// command for minutes (and the key press looks like a no-op). Cap every AX
+// call to this process at a short timeout.
+func createAXApp(_ pid: pid_t, timeout: Float = 0.5) -> AXUIElement {
+    let element = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(element, timeout)
+    return element
+}
+
 struct WindowInfo {
     let app: NSRunningApplication
     let element: AXUIElement
@@ -117,7 +128,7 @@ struct WindowInfo {
 // Fast path: get windows directly from AX API for a single target app (no z-order needed for simple focus)
 func getWindowsForPid(_ pid: pid_t, _ app: NSRunningApplication) -> [WindowInfo] {
     var results: [WindowInfo] = []
-    let axApp = AXUIElementCreateApplication(pid)
+    let axApp = createAXApp(pid)
     var windowsRef: CFTypeRef?
     guard AXUIElementCopyAttributeValue(axApp, kAXWindowsAttribute as CFString, &windowsRef) == .success,
           let windows = windowsRef as? [AXUIElement] else {
@@ -125,6 +136,7 @@ func getWindowsForPid(_ pid: pid_t, _ app: NSRunningApplication) -> [WindowInfo]
     }
     
     for (index, axWindow) in windows.enumerated() {
+        AXUIElementSetMessagingTimeout(axWindow, 0.3)
         var titleRef: CFTypeRef?
         AXUIElementCopyAttributeValue(axWindow, kAXTitleAttribute as CFString, &titleRef)
         let title = (titleRef as? String) ?? ""
@@ -190,7 +202,7 @@ func getWindowsInZOrder(targetPids: Set<pid_t>? = nil) -> [WindowInfo] {
         if let cached = axWindowsCache[pid] {
             axWindows = cached
         } else {
-            let axApp = AXUIElementCreateApplication(pid)
+            let axApp = createAXApp(pid, timeout: 0.2)
             var windowsRef: CFTypeRef?
             guard
                 AXUIElementCopyAttributeValue(
@@ -199,12 +211,18 @@ func getWindowsInZOrder(targetPids: Set<pid_t>? = nil) -> [WindowInfo] {
                     &windowsRef
                 ) == .success,
                 let windows = windowsRef as? [AXUIElement]
-            else { continue }
+            else {
+                // Unresponsive app (e.g. CursorUIViewService): remember the
+                // failure so its remaining windows do not each pay the timeout.
+                axWindowsCache[pid] = []
+                continue
+            }
             axWindows = windows
             axWindowsCache[pid] = windows
         }
 
         for axWindow in axWindows {
+            AXUIElementSetMessagingTimeout(axWindow, 0.3)
             var titleRef: CFTypeRef?
             AXUIElementCopyAttributeValue(
                 axWindow,
@@ -509,7 +527,7 @@ func focusWindow(_ info: WindowInfo) {
         )
     }
 
-    let axApp = AXUIElementCreateApplication(info.pid)
+    let axApp = createAXApp(info.pid)
 
     AXUIElementPerformAction(info.element, kAXRaiseAction as CFString)
     AXUIElementSetAttributeValue(info.element, kAXMainAttribute as CFString, kCFBooleanTrue)
@@ -633,7 +651,7 @@ func launchThenFocus(options: Options, timeout: TimeInterval = 10.0) {
             // Wait until AX windows are actually available. Hidden apps report
             // no windows yet, so stay in the polling loop instead of falling
             // back to a blind activate() of an arbitrary pid.
-            let axApp = AXUIElementCreateApplication(pid)
+            let axApp = createAXApp(pid)
             var windowsRef: CFTypeRef?
             guard
                 AXUIElementCopyAttributeValue(
@@ -773,7 +791,7 @@ func hideWindow(_ info: WindowInfo) {
 func isFocusedWindow(_ info: WindowInfo) -> Bool {
     guard isFrontmost(info.pid) else { return false }
 
-    let axApp = AXUIElementCreateApplication(info.pid)
+    let axApp = createAXApp(info.pid)
     var focusedWindowRef: CFTypeRef?
     guard
         AXUIElementCopyAttributeValue(
@@ -1011,39 +1029,70 @@ let targetPidSet: Set<pid_t> = Set(targetApps.map { $0.processIdentifier })
 // Check if current frontmost app is one of our targets
 let frontmostApp = workspace.frontmostApplication
 
-var matchedWindows: [WindowInfo] = []
-var unmatchedWindows: [WindowInfo] = []
-var allWindows: [WindowInfo] = []
+// One full enumeration + match pass. Extracted so the retry loop below can
+// re-run the whole thing when a transient AX/CG glitch returns nothing.
+func collectWindowsOnce() -> (matched: [WindowInfo], all: [WindowInfo]) {
+    var matched: [WindowInfo] = []
+    var all: [WindowInfo] = []
 
-if !targetApps.isEmpty {
-    // Always get target windows directly (fast)
-    for app in targetApps {
-        let windows = getWindowsForPid(app.processIdentifier, app)
-        if options.titlePattern == nil && options.skipTitlePatterns.isEmpty {
-            matchedWindows.append(contentsOf: windows)
-        } else {
-            for window in windows {
-                if matchesOptions(window, options, targetPid: app.processIdentifier) {
-                    matchedWindows.append(window)
+    if !targetApps.isEmpty {
+        // Always get target windows directly (fast)
+        for app in targetApps {
+            let windows = getWindowsForPid(app.processIdentifier, app)
+            if options.titlePattern == nil && options.skipTitlePatterns.isEmpty {
+                matched.append(contentsOf: windows)
+            } else {
+                for window in windows {
+                    if matchesOptions(window, options, targetPid: app.processIdentifier) {
+                        matched.append(window)
+                    }
                 }
             }
         }
-    }
-    allWindows = matchedWindows
+        all = matched
 
-    // For toggle: if frontmost IS target, lazily find first unmatched window
-    // Don't enumerate all windows upfront - defer until actually needed
-} else {
-    // No known targets (e.g. --title only), search all windows
-    let targetWindows = getWindowsInZOrder(targetPids: nil)
-    for window in targetWindows {
-        if matchesOptions(window, options) {
-            matchedWindows.append(window)
-        } else {
-            unmatchedWindows.append(window)
+        // For toggle: if frontmost IS target, lazily find first unmatched window
+        // Don't enumerate all windows upfront - defer until actually needed
+    } else {
+        // No known targets (e.g. --title only), search all windows
+        let targetWindows = getWindowsInZOrder(targetPids: nil)
+        for window in targetWindows {
+            if matchesOptions(window, options) {
+                matched.append(window)
+            }
         }
+        all = targetWindows
     }
-    allWindows = targetWindows
+    return (matched, all)
+}
+
+var matchedWindows: [WindowInfo] = []
+var allWindows: [WindowInfo] = []
+
+// With an explicit target (--id/--app/--exec) and the target app not running,
+// no window can possibly match. Going through the all-apps scan here is both
+// pointless and slow: a single unresponsive app can block AX for seconds, and
+// the press just looks like nothing happened. Fall straight through to the
+// launch/not-found path instead.
+let hasExplicitTarget =
+    options.bundleId != nil || options.appName != nil || options.execPath != nil
+
+if targetApps.isEmpty && hasExplicitTarget {
+    log("TARGET_NOT_RUNNING skip_scan")
+} else {
+    // Transient AX/CG glitches can momentarily hide a running app from window
+    // enumeration (observed: 35 emacs toggles logged MATCHED targetPids=[] while
+    // emacs was alive, once 8s after a successful focus of the same pid). Retry
+    // the whole pass before declaring NOT_FOUND so a glitch cannot launch a
+    // duplicate instance. Real-absence cost is at most 2 extra passes (~0.3s).
+    for attempt in 1...3 {
+        let result = collectWindowsOnce()
+        matchedWindows = result.matched
+        allWindows = result.all
+        if !matchedWindows.isEmpty || attempt == 3 { break }
+        log("ENUM_EMPTY_RETRY attempt=\(attempt)")
+        usleep(150_000)
+    }
 }
 
 // frontmostIsTarget: either we know the app by PID, or the frontmost window title matches
