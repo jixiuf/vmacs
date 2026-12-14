@@ -59,8 +59,9 @@ leading \"…\" is prepended, so the most specific segment survives."
   (setq herdrel-vt-buffer-name-fields '(name program  cwd-name ))
   (herdrel-notify-mode 1)
   (keymap-global-set "C-c a" herdrel-command-map)
-  (define-key  herdrel-command-map (kbd "c") #'herdrel-project-run)
-  (define-key  herdrel-command-map (kbd "a") #'herdrel-project-run-agent))
+  (require 'lazy-herdrel)
+  (herdrel--install-keys)
+  )
 (provide 'conf-term)
 
 ;; Local Variables:
