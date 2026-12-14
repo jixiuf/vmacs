@@ -75,8 +75,9 @@ sudo:
         fi;\
 		$(LINK_CMD) $(PWD)/$$file /$$link_name ;\
 	done
-	cp -f ../dots/ssh/config /etc/ssh/ssh_config.d/1config.conf
-	chmod 644  /etc/ssh/ssh_config.d/1config.conf
+	# 用符号链接而不是 cp：cp 出来的是快照，改完 ~/.ssh/config 忘了重新部署
+	# 就会出现“两份配置、以旧的为准”的诡异现象（Match 门控失效）。
+	$(LINK_CMD) $(abspath ../dots/ssh/config) /etc/ssh/ssh_config.d/1config.conf
 	mkdir -p /usr/local/{bin,lib}
 	chown jixiuf:users /usr/local  -R
 	$(PWD)/bin/on-keyboard-update >/dev/null 2>/dev/null
