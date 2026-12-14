@@ -11,7 +11,8 @@
 (global-set-key (kbd "C-s-<return>") #'herdrel-run)
 (global-set-key (kbd "C-s-M-<return>") #'herdrel-attach)
 (global-set-key (kbd "C-s-d") #'lazy-term-toggle-terminal)
-;; (global-set-key (kbd "C-s-M-o") #'lazy-term-toggle-terminal)
+(global-set-key (kbd "C-s-M-d") #'lazy-term-toggle-terminal) ;for karabiner
+(global-set-key (kbd "C-s-M-o") #'lazy-term-show-terminal) ;for karabiner
 (global-set-key  (kbd "C-c f g") #'vmacs-ai)
 (global-set-key (kbd "C-s-s") #'lazy-term-toggle-agents) ;
 
