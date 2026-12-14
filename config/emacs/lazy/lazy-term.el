@@ -38,6 +38,7 @@
 (require 'seq)
 (require 'project)
 (require 'herdrel)
+(require 'lazy-herdrel)
 
 (defcustom lazy-term-agent-command nil
   "Command a new project agent starts with.
@@ -191,11 +192,38 @@ not a terminal of the outer project."
 The terminal's own project must be ROOT, not merely a directory inside
 it: `~/vmacs/config/emacs/elpa/herdrel' is its own git project, so its
 terminals belong to that project, not to `~/vmacs'."
-  (let ((cwd (herdrel-terminal-cwd record)))
-    (and root (stringp cwd)
-         (when-let* ((own (lazy-term--project-root-of cwd)))
-           (string= (file-name-as-directory (expand-file-name own))
-                    (file-name-as-directory (expand-file-name root)))))))
+  (when root
+    (let* ((cwd (herdrel-terminal-cwd record))
+           (machine (herdrel-address-machine (plist-get record :address)))
+           (dir (if (and machine (stringp cwd) (not (file-remote-p cwd)))
+                    (or (herdrel-tramp-path machine cwd) cwd)
+                  cwd))
+           (own (and (stringp dir) (lazy-term--project-root-of dir)))
+           (root (file-name-as-directory (expand-file-name root))))
+      (or (and own
+               (string= (file-name-as-directory (expand-file-name own))
+                        root))
+          ;; The terminal can store a bare remote cwd while project.el
+          ;; knows the project through its TRAMP path.  Fall back to a
+          ;; directory-prefix check only when project.el cannot identify
+          ;; the terminal's own project.
+          (and (not own) (stringp cwd)
+               (let ((local-root (if machine
+                                     (or (file-remote-p root 'localname)
+                                         root)
+                                   root)))
+                 (and (stringp local-root)
+                      (string-prefix-p
+                       (file-name-as-directory (expand-file-name local-root))
+                       (file-name-as-directory (expand-file-name cwd))))))
+          ;; New terminals carry the inferred project group even when their
+          ;; working directory cannot be resolved to a local project.
+          (and (not own)
+               (when-let* ((group (herdrel-terminal-group record)))
+                 (and (not (string-empty-p group))
+                      (string= group
+                               (file-name-nondirectory
+                                (directory-file-name root))))))))))
 
 (defun lazy-term--most-recent (records)
   "Return the record of RECORDS that has seen the most activity.
@@ -270,38 +298,38 @@ KIND is started and shown instead of reusing one.  Returns that buffer."
      ;; Nothing of this kind on the machine, or none in this project:
      ;; make one rather than borrow another project's.
      (t
-      (lazy-term--create kind)))))
+      (let ((buffer (lazy-term--create kind)))
+        (when (buffer-live-p buffer)
+          (with-current-buffer buffer
+            (setq lazy-term--kind kind)))
+        buffer)))))
 
 (defun lazy-term--create (kind)
   "Start a terminal of app KIND: a shell here, or the project's agent.
-The agent is `herdrel-project-run-agent''s, so it runs
-`herdrel-agent-command' in the project root and joins the project's
-group without asking for a command.  Returns its buffer."
+Delegate machine, directory, command and group inference to
+`herdrel-run-dwim' with lazy-term's recorded origin values.  The agent
+runs `herdrel-agent-command' (or `lazy-term--agent-command') in the
+project root and joins the project's group.  Returns its buffer."
   (if (eq kind 'shell)
-      (cdr (herdrel-create-terminal
+      (cdr (herdrel-run-dwim
+            :machine (lazy-term--machine)
             :cwd (lazy-term--create-directory)
-            :on (lazy-term--machine)))
-    (let ((machine (lazy-term--machine))
-          (root (lazy-term--project-root))
-          (command (or (lazy-term--agent-command) herdrel-agent-command)))
-      (cond
-       ;; A remote directory has no `project.el' project here and no local
-       ;; agent to start in: the agent runs there, in that directory.
-       (machine
-        (cdr (herdrel-create-terminal
-              :cwd (lazy-term--create-directory)
-              :on machine
-              :line command)))
-       ;; `herdrel-project-run-agent' reads `default-directory' for the
-       ;; project, so it must see the caller's, not the buffer shown before.
-       (root
-        (let ((default-directory root)
-              ;; It prompts for a command when `current-prefix-arg' is set,
-              ;; and it is set here: our own C-u asked for a new agent.
-              (current-prefix-arg nil)
-              (herdrel-agent-command command))
-          (cdr (herdrel-project-run-agent))))
-       (t (user-error "Lazy-term: not inside a `project.el' project"))))))
+            :line nil))
+    (let* ((machine (lazy-term--machine))
+           (root (lazy-term--project-root))
+           (command (or (lazy-term--agent-command)
+                        (and (boundp 'herdrel-agent-command)
+                             (stringp herdrel-agent-command)
+                             herdrel-agent-command)
+                        "")))
+      (unless (or machine root)
+        (user-error "Lazy-term: not inside a `project.el' project"))
+      (cdr (herdrel-run-dwim
+            :machine machine
+            ;; A remote directory has no local `project.el' project: start
+            ;; the agent there, in the caller's directory.
+            :cwd (if machine (lazy-term--create-directory) root)
+            :line command)))))
 
 (defun lazy-term--create-directory ()
   "Return the directory a new shell starts in.
