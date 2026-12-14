@@ -53,6 +53,88 @@
         (herdrel-tramp-path machine cwd)
       cwd)))
 
+(defun herdrel--dwim-tramp-directory (machine path)
+  "Return a TRAMP directory for PATH on MACHINE, or nil if unmapped."
+  (when-let* ((prefix (and (stringp machine)
+                           (herdrel-tramp-prefix machine))))
+    (when (and (stringp prefix) (not (string-empty-p prefix)))
+      (let ((prefix (string-remove-suffix "/" prefix))
+            (path (herdrel--nonempty path)))
+        (file-name-as-directory
+         (cond
+          ((and path (string-prefix-p "~" path))
+           (concat prefix path))
+          (path
+           (concat prefix (if (string-prefix-p "/" path)
+                              path
+                            (concat "/" path))))
+          (t (concat prefix "~/"))))))))
+
+(defun herdrel--dwim-read-cwd (machine default-cwd)
+  "Read a working directory for MACHINE with completion when possible.
+Use TRAMP completion for a mapped remote machine and return the path
+without its TRAMP prefix.  DEFAULT-CWD seeds local and mapped remote
+prompts when the selected machine matches the inferred context."
+  (let ((tramp (and (stringp machine)
+                    (herdrel--dwim-tramp-directory machine default-cwd))))
+    (cond
+     ((and (stringp machine) tramp)
+      (let ((chosen (read-directory-name
+                     (format "Working directory on %s: " machine)
+                     tramp nil t)))
+        (when (and (herdrel--nonempty chosen)
+                   (not (file-remote-p chosen))
+                   (not (file-name-absolute-p chosen)))
+          (setq chosen (expand-file-name chosen tramp)))
+        (when (herdrel--nonempty chosen)
+          (herdrel--nonempty
+           (if (file-remote-p chosen)
+               (file-remote-p chosen 'localname)
+             chosen)))))
+     ((stringp machine)
+      (herdrel-read-directory machine))
+     (t
+      (let* ((base (or (and (stringp default-cwd)
+                            (not (file-remote-p default-cwd))
+                            default-cwd)
+                       (and (not (file-remote-p default-directory))
+                            default-directory)
+                       (expand-file-name "~/")))
+             (dir (file-name-as-directory (expand-file-name base))))
+        (herdrel--nonempty
+         (read-directory-name "Working directory: " dir nil t)))))))
+
+(defun herdrel--dwim-region-draft ()
+  "Return a draft for the active region, or nil.
+When the region spans more than 15 lines in a file buffer, emit only a
+file and line-range reference instead of the full code block."
+  (when (use-region-p)
+    (let* ((beg (region-beginning))
+           (end (region-end))
+           (l1 (line-number-at-pos beg))
+           (l2 (line-number-at-pos
+                (if (and (> end beg) (eq (char-before end) ?\n))
+                    (1- end)
+                  end))))
+      (concat
+       (if (and buffer-file-name (> (1+ (- l2 l1)) 15))
+           (let* ((file buffer-file-name)
+                  (root (when-let* ((p (ignore-errors (project-current nil))))
+                          (project-root p)))
+                  (label (cond ((and root (file-in-directory-p file root))
+                                (file-relative-name file root))
+                               (t (abbreviate-file-name file)))))
+             (format "`%s:L%d%s`" label l1
+                     (if (= l1 l2) "" (format "-L%d" l2))))
+         (herdrel-format-region-context beg end))
+       "\n\n"))))
+
+(defun herdrel--dwim-open-draft (result draft)
+  "Open `herdrel-compose' for the new terminal in RESULT with DRAFT."
+  (let ((address (car-safe result)))
+    (when (and draft (stringp address))
+      (herdrel-compose address draft))))
+
 (defun herdrel--context ()
   "Return inferred launch defaults as a plist.
 The keys are :machine, :cwd and :group.  Overview rows supply their own
@@ -128,35 +210,25 @@ default directory when the chosen machine matches the context."
            (group (herdrel-read-group "Group (optional): "))
            (default-cwd (and (equal (or machine "") (or context-machine ""))
                              context-cwd))
-           (cwd (if (stringp machine)
-                    (herdrel-read-directory machine)
-                  (let ((base (or (and (stringp default-cwd)
-                                       (not (file-remote-p default-cwd))
-                                       default-cwd)
-                                  (and (not (file-remote-p default-directory))
-                                       default-directory)
-                                  (expand-file-name "~/"))))
-                    (herdrel--nonempty
-                     (read-directory-name "Working directory: "
-                                          (file-name-as-directory
-                                           (expand-file-name base))
-                                          nil t)))))
+           (cwd (herdrel--dwim-read-cwd machine default-cwd))
            (line (herdrel-read-command machine)))
       (list machine group cwd line))))
 
 ;;;###autoload
 (defun herdrel-run-dwim (&rest args)
   "Start a terminal with inferred launch defaults and optional overrides.
-ARGS is either a keyword plist accepting `:machine', `:group', `:cwd'
-and `:line', or the positional MACHINE GROUP CWD LINE list used by
-`herdrel-run'.  Omitted values come from the current buffer or selected
-row.  The directory prefers the `project.el' root; the group uses the
-project name or the directory name.  Explicit nil in keyword form
-overrides a field.  With a prefix argument, prompt for all four values."
+ARGS is either a keyword plist accepting `:machine', `:group', `:cwd',
+`:line' and `:draft', or the positional MACHINE GROUP CWD LINE list
+used by `herdrel-run'.  Omitted values come from the current buffer or
+selected row.  The directory prefers the `project.el' root; the group
+uses the project name or the directory name.  Explicit nil in keyword
+form overrides a field.  When `:draft' is non-nil, open a compose buffer
+prefilled with that text after launching.  With a prefix argument,
+prompt for all four values."
   (interactive
    (when current-prefix-arg
      (herdrel--read-all-args)))
-  (let (machine group cwd line machine-p group-p cwd-p line-p)
+  (let (machine group cwd line draft machine-p group-p cwd-p line-p)
     (cond
      ((or (null args) (keywordp (car args)))
       (when (cl-oddp (length args))
@@ -167,6 +239,7 @@ overrides a field.  With a prefix argument, prompt for all four values."
                     (:group (setq group value group-p t))
                     (:cwd (setq cwd value cwd-p t))
                     (:line (setq line value line-p t))
+                    (:draft (setq draft value))
                     (_ (user-error "Unknown launch keyword %s" key)))))
      (t
       (when (> (length args) 4)
@@ -208,7 +281,9 @@ overrides a field.  With a prefix argument, prompt for all four values."
                           (herdrel--directory-name local)))))
       (unless line-p
         (setq line nil))
-      (herdrel-run machine group cwd line))))
+      (let ((result (herdrel-run machine group cwd line)))
+        (herdrel--dwim-open-draft result draft)
+        result))))
 
 ;;;###autoload
 (defun herdrel-run-terminal-dwim ()
@@ -223,18 +298,24 @@ machine, group, directory and command."
     (herdrel-run-dwim)))
 
 ;;;###autoload
-(defun herdrel-run-agent-dwim ()
+(defun herdrel-run-agent-dwim (&optional draft)
   "Start `herdrel-agent-command' using inferred defaults.
 Infer machine, directory and group like `herdrel-run-terminal-dwim'.
+When the region is active or DRAFT is non-nil, launch the agent and
+open `herdrel-compose' prefilled with the formatted region or DRAFT.
 With a prefix argument, prompt for machine, group, directory and
 command instead of using the default agent."
-  (interactive)
+  (interactive (list (herdrel--dwim-region-draft)))
   (if current-prefix-arg
-      (apply #'herdrel-run (herdrel--read-all-args))
-    (herdrel-run-dwim :line (or (and (boundp 'herdrel-agent-command)
-                                     (stringp herdrel-agent-command)
-                                     herdrel-agent-command)
-                                ""))))
+      (let ((result (apply #'herdrel-run (herdrel--read-all-args))))
+        (herdrel--dwim-open-draft result draft)
+        result)
+    (herdrel-run-dwim
+     :line (or (and (boundp 'herdrel-agent-command)
+                    (stringp herdrel-agent-command)
+                    herdrel-agent-command)
+               "")
+     :draft draft)))
 
 ;;;###autoload
 (defun herdrel--install-keys ()
