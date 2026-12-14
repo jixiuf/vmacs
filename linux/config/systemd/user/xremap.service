@@ -5,10 +5,12 @@ Description=Run xremap
 # # After=network.target
 # After=udevmon.service
 # DefaultDependencies=no
-# PartOf=graphical-session.target
-# After=graphical-session.target
-# Requisite=graphical-session.target
-After=default.target
+# xremap reads XDG_SESSION_DESKTOP from the systemd user environment, which
+# ewm-session imports before graphical-session.target; wait for the session.
+# No PartOf: xremap is a user-level keyboard remapper and should survive a
+# session logout (it is re-started by the next session via WantedBy).
+After=graphical-session.target
+# After=default.target
 
 [Service]
 # Environment="LANG=zh_CN.UTF-8"
@@ -30,7 +32,9 @@ ExecStart=/bin/sh -c 'exec /usr/local/bin/xremap %h/.config/xremap/xremap-${XDG_
 
 [Install]
 # WantedBy=sway-session.target
-WantedBy=default.target
+# WantedBy=default.target
+# Started by the session, after XDG_SESSION_DESKTOP is exported.
+WantedBy=graphical-session.target
 
 # Local Variables:
 # eval: (add-hook (make-local-variable 'after-save-hook) #'(lambda()(shell-command "systemctl --user daemon-reload;systemctl --user restart xremap")) t)

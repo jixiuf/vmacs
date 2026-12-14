@@ -1,6 +1,6 @@
 [Unit]
 Description=disable internal keyboard 
-BindsTo=sway-session.target
+BindsTo=graphical-session.target
 
 [Service]
 Type=simple

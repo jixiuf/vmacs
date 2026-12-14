@@ -1,0 +1,18 @@
+[Unit]
+Description=kpmenu KeePass autotype daemon
+Documentation=https://github.com/ser1net/kpmenu
+# kpmenu needs the EWM session up (waybar/menu, wl-clipboard, active window
+# info through emacsclient) before it is useful; start with the session.
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+# kpmenu --daemon stays in the foreground (it listens on a localhost TCP port
+# recorded in ~/.cache/kpmenu/server.port) and exits on SIGTERM.
+Type=simple
+ExecStart=/usr/local/bin/kpmenu --daemon
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

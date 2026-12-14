@@ -21,7 +21,7 @@ Restart=always
 # Environment="LC_ALL=zh_CN.UTF-8"
 
 [Install]
-WantedBy=sway-session.target
+WantedBy=graphical-session.target
 
 # Local Variables:
 # eval: (add-hook (make-local-variable 'after-save-hook) #'(lambda()(shell-command "systemctl --user daemon-reload;systemctl --user restart tmux")) t)

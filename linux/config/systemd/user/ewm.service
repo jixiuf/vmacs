@@ -1,0 +1,27 @@
+[Unit]
+Description=Emacs Wayland Manager
+Documentation=https://github.com/ezemtsov/ewm
+BindsTo=graphical-session.target
+Before=graphical-session.target
+Wants=graphical-session-pre.target
+After=graphical-session-pre.target
+
+Wants=xdg-desktop-autostart.target
+Before=xdg-desktop-autostart.target
+
+[Service]
+Slice=session.slice
+Type=notify
+WorkingDirectory=%h
+ExecStart=ewm-launch
+
+# When a session restart is requested Emacs exits with 15, the status
+# it also has on SIGTERM. Handled here to restart the unit in place
+# instead of ending the login, which a stop still does.
+SuccessExitStatus=15
+Restart=on-failure
+RestartForceExitStatus=15
+RestartMode=direct
+
+# Holds the lid inhibitor of the compositor while the unit restarts in place, a stop empties it.
+FileDescriptorStoreMax=1

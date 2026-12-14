@@ -28,26 +28,6 @@
   "<swipe-4-left>"   (ewm-key #'ewm-frame-right :fullscreen))   ; four fingers left, the next frame when they lift
 
 
-(defun my/xremap-ipc (command)
-  "Send COMMAND to the xremap IPC socket (fire-and-forget)."
-  (condition-case err
-      (let ((proc (make-network-process
-                   :name "xremap-ipc" :family 'local :noquery t
-                   :service (or (getenv "XREMAP_SOCKET")
-                                (expand-file-name
-                                 "xremap.sock"
-                                 (or (getenv "XDG_RUNTIME_DIR") "/run/user/1000"))))))
-        (process-send-string proc (concat command "\n"))
-        (message "xremap ipc: %s" command)
-        (delete-process proc))
-    (error (message "xremap ipc: %s" err))))
-
-(defun my/ewm-sync-xremap-mode (state)
-  "把全局 modal 状态同步给 xremap 的 mode。
-通过 xremap 内置 IPC socket 发 set-mode，不再依赖 dotool 合成按键。
-motion/visual 等中间态沿用原语义归并到 normal（与原 f13 行为一致）。"
-  (my/xremap-ipc
-   (concat "set-mode " (if (eq state 'insert) "insert" "normal"))))
 
 
 ;; surface 代理 buffer 禁用 helixel normal 态；ewm-edit buffer 归位 normal
@@ -73,32 +53,19 @@ motion/visual 等中间态沿用原语义归并到 normal（与原 f13 行为一
           ;; Per-device override (exact name from libinput)
           ("ELAN0676:00 04F3:3195 Touchpad" :tap nil :accel-speed -0.2)))
 
-;; EWM compositor must start immediately in daemon mode (runs on TTY)
-;; It doesn't need a graphical frame - the compositor creates the display
-(defun vmacs-ewm-init()
+;; EWM session startup is owned by systemd now (see ewm.service,
+;; Type=notify): ewm-launch runs `emacs --fg-daemon -L ... -l ewm
+;; -f ewm-start-module`; the compositor signals READY=1, then
+;; graphical-session.target brings up waybar/swaync/autostart. The
+;; compositor also imports WAYLAND_DISPLAY etc. and the autostart target
+;; replaces dex, so none of that belongs here anymore.
+;;
+;; vmacs-ewm-init only does the non-compositor setup that must happen once
+;; ewm is loaded; it must NOT call `ewm-start-module' because ewm-launch
+;; already does via `-f ewm-start-module'.
+(defun vmacs-ewm-init ()
   (require 'lazy-wayland)
-  (setq wayland-compositor 'ewm)
-
-  (ewm--send-intercept-keys)
-  (ewm-start-module)
-
-(run-with-timer 3 nil 'vmacs-ewm-init-app)
-  ;; (setopt ewm-text-input-provider 'external)
-  ;; (start-process "fcitx5" nil "fcitx5" "--disable=xim")
-  )
-(defun vmacs-ewm-init-app()
-  (start-process-shell-command
-   "import-environment" nil
-   "systemctl --user import-environment XCURSOR_SIZE GTK_THEME SSH_AUTH_SOCK GPG_TTY DISPLAY  WAYLAND_DISPLAY  XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_RUNTIME_DIR QT_QPA_PLATFORM _JAVA_AWT_WM_NONREPARENTING SDL_VIDEODRIVER")
-  (start-process-shell-command "dbus-update-activation-environment" nil "dbus-update-activation-environment --systemd --all")
-  (start-process-shell-command     "kpmenu" nil     "kpmenu --daemon")
-  (start-process-shell-command     "swaylock" nil     "pidof swaylock || swaylock")
-  (start-process-shell-command     "hypridle" nil     "pidof hypridle||hypridle")
-  (start-process-shell-command     "wl-paste" nil     "pidof wl-paste ||wl-paste --watch cliphist-store&")
-  (start-process-shell-command     "dex" nil     "dex -a -s /etc/xdg/autostart/:~/.config/autostart/")
-  (start-process-shell-command     "sway-session" nil     "systemctl --user restart sway-session.target")
-  (start-process-shell-command     "xremap" " *xremap*"     "systemctl --user restart xremap")
-  (start-process-shell-command     "waybar" " *waybar*"     "systemctl --user restart waybar"))
+  (setq wayland-compositor 'ewm))
 
 
 

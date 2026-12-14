@@ -1,0 +1,47 @@
+#!/bin/sh
+# Start an EWM session through systemd (upstream resources/ewm-session).
+# Re-exec through the login shell so the user manager gets the full
+# environment before it is imported.
+if [ -n "$SHELL" ] &&
+   grep -q "$SHELL" /etc/shells &&
+   ! (echo "$SHELL" | grep -q "false") &&
+   ! (echo "$SHELL" | grep -q "nologin"); then
+  if [ "$1" != '-l' ]; then
+    exec bash -c "exec -l '$SHELL' -c '$0 -l $*'"
+  else
+    shift
+  fi
+fi
+
+# The upstream compositor imports WAYLAND_DISPLAY/XDG_CURRENT_DESKTOP/
+# XDG_SESSION_TYPE but not XDG_SESSION_DESKTOP, and xremap.service selects
+# its config as xremap-${XDG_SESSION_DESKTOP}.yaml from the systemd user
+# environment. Export it here so the import below carries it.
+export XDG_SESSION_DESKTOP=ewm
+
+# Stop stale session from a previous login
+systemctl --user stop ewm.service
+
+# Reset failed state of user units
+systemctl --user reset-failed
+
+# Import the login manager environment to systemd and D-Bus
+if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+  dbus-update-activation-environment --systemd --all
+else
+  env | cut -d= -f1 | xargs systemctl --user import-environment
+fi
+
+# xremap survives logout (no PartOf); restart it here so it reloads its
+# config as xremap-${XDG_SESSION_DESKTOP}.yaml from the environment just
+# imported above. try-restart only acts if it is already running.
+systemctl --user try-restart xremap.service
+
+# Start EWM and wait for it to terminate
+systemctl --user --wait start ewm.service
+
+# Force stop of graphical-session.target on exit
+systemctl --user start --job-mode=replace-irreversibly ewm-shutdown.target
+
+# Clean up environment
+systemctl --user unset-environment WAYLAND_DISPLAY XDG_SESSION_TYPE XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP

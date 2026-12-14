@@ -1,0 +1,17 @@
+#!/bin/sh
+# Launch EWM inside Emacs (module mode).
+# Mirrors the upstream Nix launchScript / Gentoo ewm-launch:
+#   EWM_MODULE_PATH points at the locally built compositor module;
+#   -L adds the upstream lisp dir; `-l ewm -f ewm-start-module` starts the
+#   compositor and blocks until it is ready (ewm.service is Type=notify).
+export EWM_MODULE_PATH="${EWM_MODULE_PATH:-$HOME/repos/ewm/compositor/target/debug/libewm_core.so}"
+export XDG_SESSION_DESKTOP=ewm
+export XDG_CURRENT_DESKTOP=ewm
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+export RUST_LOG="${RUST_LOG:-ewm=debug,smithay=warn}"
+
+exec /usr/bin/emacs --fg-daemon \
+  -L "$HOME/repos/ewm/lisp" \
+  -l ewm \
+  -f ewm-start-module \
+  "$@"

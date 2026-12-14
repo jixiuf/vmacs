@@ -10,6 +10,9 @@ ExecStartPre=cp %h/vmacs/linux/config/waybar/colors.css /tmp/
 ExecStart=/usr/bin/waybar
 ExecReload=kill -SIGUSR2 $MAINPID
 Restart=on-failure
+# Give a restarted ewm.service time to recreate its socket before waybar
+# retries, otherwise it bursts the start limit while no compositor listens.
+RestartSec=2
 
 [Install]
 WantedBy=graphical-session.target

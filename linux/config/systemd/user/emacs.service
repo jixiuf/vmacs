@@ -21,4 +21,5 @@ TimeoutSec=180
 StartLimitBurst=100
 
 [Install]
-WantedBy=sway-session.target
+# superseded by ewm.service (ewm-launch)
+# WantedBy=sway-session.target
