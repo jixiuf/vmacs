@@ -12,23 +12,35 @@
 (add-to-list 'load-path "~/vmacs/config/emacs/elpa/emagent/emagent-acp-client")
 (add-to-list 'load-path "~/vmacs/config/emacs/elpa/emagent/emagent")
 (when (require 'emagent nil t)
+    (require 'emagent-herdr)
   (with-eval-after-load 'helixel
     (define-key helixel-goto-map "a" emagent-command-map))
   ;; C-x p a opens the project chat; C-x p p offers "Agent".
   (emagent-project-mode 1)
   (setq emagent-placeholder nil)
-  (setq emagent-default-agent "fx")
+  (setq emagent-default-agent "Goose")
   ;; (setq emagent-default-agent "rpi")
   (setq emagent-permission-policy 'allow)
-  (add-to-list 'emagent-agents
-               '("rpi" :command ("rpi" "--acp" "--bypass")
-                 :environment ()))
+  ;; (add-to-list 'emagent-agents
+  ;;              '("rpi" :command ("rpi" "--acp" "--bypass")
+  ;;                :environment ()))
   ;; fx: `fx acp' speaks ACP over stdio.  Add "--ask" to let emagent prompt
   ;; for permissions, or "--full-access" to skip fx's permission checks.
   (add-to-list 'emagent-agents
                '("fx" :command ("fx" "acp")
-                 :environment ())))
-
+                 :environment ()))
+  ;; goose: local fork with the session leader and attach TUI.  Kept out
+  ;; of the default registry because upstream Goose has neither flag yet.
+  (let* ((goose-bin "/usr/local/bin/goose")
+         (goose-entry (list "Goose"
+                            :command (list goose-bin "acp" "--leader")
+                            :terminal (list :command
+                                            (list goose-bin "session" "--resume"
+                                                  "--attach" "--session-id"))))
+         (goose (assoc "Goose" emagent-agents)))
+    (if goose
+        (setcdr goose (cdr goose-entry))
+      (push goose-entry emagent-agents))))
 
 (provide 'conf-ai)
 
