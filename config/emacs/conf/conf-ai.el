@@ -13,6 +13,7 @@
 (add-to-list 'load-path "~/vmacs/config/emacs/elpa/emagent/emagent")
 (when (require 'emagent nil t)
     (require 'emagent-herdr)
+  (emagent-herdr-mode 1)
   (with-eval-after-load 'helixel
     (define-key helixel-goto-map "a" emagent-command-map))
   ;; C-x p a opens the project chat; C-x p p offers "Agent".
@@ -34,9 +35,8 @@
   (let* ((goose-bin "/usr/local/bin/goose")
          (goose-entry (list "Goose"
                             :command (list goose-bin "acp" "--leader")
-                            :terminal (list :command
-                                            (list goose-bin "session" "--resume"
-                                                  "--attach" "--session-id"))))
+                            :resume-command (list goose-bin "session" "--resume"
+                                                  "--attach" "--session-id")))
          (goose (assoc "Goose" emagent-agents)))
     (if goose
         (setcdr goose (cdr goose-entry))
