@@ -323,6 +323,8 @@ command instead of using the default agent."
   (dolist (map (list herdrel-agents-mode-map herdrel-machines-mode-map))
     (keymap-set map "T" #'herdrel-run-template) ;old T
     (keymap-set map "t" #'herdrel-run-terminal-dwim)
+    (keymap-set map "TAB" #'herdrel-ui--agents-toggle-all)
+    (keymap-set map "<tab>" #'herdrel-ui--agents-toggle-all)
     (keymap-set map "a" #'herdrel-run-agent-dwim))
   (keymap-set herdrel-command-map "T" #'herdrel-run-template) ;old t
   (keymap-set herdrel-command-map "t" #'herdrel-run-terminal-dwim)
