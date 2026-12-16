@@ -19,7 +19,8 @@
   ;; C-x p a opens the project chat; C-x p p offers "Agent".
   (emagent-project-mode 1)
   (setq emagent-placeholder nil)
-  (setq emagent-default-agent "Goose")
+  ;; (setq emagent-default-agent "Goose")
+  (setq emagent-default-agent "fx")
   ;; (setq emagent-default-agent "rpi")
   (setq emagent-permission-policy 'allow)
   ;; (add-to-list 'emagent-agents
