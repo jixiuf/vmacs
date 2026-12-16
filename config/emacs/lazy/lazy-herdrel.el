@@ -11,7 +11,8 @@
 ;; the overview row at point; the directory prefers the `project.el' root.
 ;; The logical group defaults to the project name, else the directory name,
 ;; so a terminal started in ~/repos/herdr-android belongs to group
-;; `herdr-android'.  With a prefix argument they prompt for all four values
+;; `herdr-android'.  With one prefix argument (`C-u') they prompt only for
+;; the working directory; with `C-u C-u' they prompt for all four values
 ;; (machine, group, directory, command) like `herdrel-run'.
 ;;
 ;; These are carried here because upstream declined to auto-group by
@@ -171,7 +172,7 @@ group, and other buffers use their directory base name as the group."
         (when (and herdrel-run-inherit-machine
                    (null resolved)
                    (file-remote-p default-directory))
-          (user-error "No unique machine for %s; use C-u to choose"
+          (user-error "No unique machine for %s; use C-u C-u to choose"
                       (file-remote-p default-directory)))
         (unless (eq resolved 'local)
           (setq machine resolved))
@@ -194,6 +195,26 @@ group, and other buffers use their directory base name as the group."
     (unless group
       (setq group fallback-group))
     (list :machine machine :cwd cwd :group (herdrel--nonempty group))))
+
+(defun herdrel--all-args-prefix-p ()
+  "Return non-nil when the prefix argument asks for all launch prompts.
+A single `C-u' prompts only for the working directory; `C-u C-u' and
+larger numeric prefixes prompt for all four launch arguments."
+  (and current-prefix-arg
+       (>= (prefix-numeric-value current-prefix-arg) 16)))
+
+(defun herdrel--read-cwd-args ()
+  "Prompt for the working directory using inferred launch defaults.
+Return a keyword plist with the inferred `:machine' and the chosen
+`:cwd' so the caller does not need to re-read the context."
+  (let* ((context (condition-case nil
+                      (herdrel--context)
+                    (user-error nil)))
+         (machine (plist-get context :machine))
+         (default-cwd (plist-get context :cwd)))
+    (herdrel--dismiss-popup-frame)
+    (list :machine machine
+          :cwd (herdrel--dwim-read-cwd machine default-cwd))))
 
 (defun herdrel--read-all-args ()
   "Prompt for all four launch arguments in order.
@@ -223,11 +244,15 @@ used by `herdrel-run'.  Omitted values come from the current buffer or
 selected row.  The directory prefers the `project.el' root; the group
 uses the project name or the directory name.  Explicit nil in keyword
 form overrides a field.  When `:draft' is non-nil, open a compose buffer
-prefilled with that text after launching.  With a prefix argument,
-prompt for all four values."
+prefilled with that text after launching.  With `C-u', prompt only for
+the working directory; with `C-u C-u', prompt for all four values."
   (interactive
-   (when current-prefix-arg
-     (herdrel--read-all-args)))
+   (cond
+    ((herdrel--all-args-prefix-p)
+     (herdrel--read-all-args))
+    (current-prefix-arg
+     (herdrel--read-cwd-args))
+    (t nil)))
   (let (machine group cwd line draft machine-p group-p cwd-p line-p)
     (cond
      ((or (null args) (keywordp (car args)))
@@ -290,12 +315,16 @@ prompt for all four values."
   "Start a terminal using inferred defaults without prompting.
 Infer the machine and directory from the current buffer or selected
 overview row.  Use the project name or directory name as the logical
-group and start the default shell.  With a prefix argument, prompt for
-machine, group, directory and command."
+group and start the default shell.  With `C-u', prompt only for the
+working directory; with `C-u C-u', prompt for machine, group, directory
+and command."
   (interactive)
-  (if current-prefix-arg
-      (apply #'herdrel-run (herdrel--read-all-args))
-    (herdrel-run-dwim)))
+  (cond
+   ((herdrel--all-args-prefix-p)
+    (apply #'herdrel-run (herdrel--read-all-args)))
+   (current-prefix-arg
+    (apply #'herdrel-run-dwim (herdrel--read-cwd-args)))
+   (t (herdrel-run-dwim))))
 
 ;;;###autoload
 (defun herdrel-run-agent-dwim (&optional draft)
@@ -303,19 +332,25 @@ machine, group, directory and command."
 Infer machine, directory and group like `herdrel-run-terminal-dwim'.
 When the region is active or DRAFT is non-nil, launch the agent and
 open `herdrel-compose' prefilled with the formatted region or DRAFT.
-With a prefix argument, prompt for machine, group, directory and
-command instead of using the default agent."
+With `C-u', prompt only for the working directory while keeping the
+default agent; with `C-u C-u', prompt for machine, group, directory and
+command instead."
   (interactive (list (herdrel--dwim-region-draft)))
-  (if current-prefix-arg
-      (let ((result (apply #'herdrel-run (herdrel--read-all-args))))
-        (herdrel--dwim-open-draft result draft)
-        result)
-    (herdrel-run-dwim
-     :line (or (and (boundp 'herdrel-agent-command)
-                    (stringp herdrel-agent-command)
-                    herdrel-agent-command)
-               "")
-     :draft draft)))
+  (cond
+   ((herdrel--all-args-prefix-p)
+    (let ((result (apply #'herdrel-run (herdrel--read-all-args))))
+      (herdrel--dwim-open-draft result draft)
+      result))
+   (t
+    (let ((agent-line (or (and (boundp 'herdrel-agent-command)
+                               (stringp herdrel-agent-command)
+                               herdrel-agent-command)
+                          "")))
+      (if current-prefix-arg
+          (apply #'herdrel-run-dwim
+                 (append (herdrel--read-cwd-args)
+                         (list :line agent-line :draft draft)))
+        (herdrel-run-dwim :line agent-line :draft draft))))))
 
 ;;;###autoload
 (defun herdrel--install-keys ()
