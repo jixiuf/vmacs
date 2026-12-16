@@ -56,7 +56,7 @@ leading \"…\" is prepended, so the most specific segment survives."
   (setq herdrel-rpc-log-size 0)
   (setq herdrel-kill-buffer-on-exit t)
   (setq herdrel-vt-buffer-name-format "*%s*")
-  (setq herdrel-vt-buffer-name-fields '(name program  cwd-name ))
+  (setq herdrel-vt-buffer-name-fields '(program name  cwd-name address))
   (herdrel-notify-mode 1)
   (keymap-global-set "C-c a" herdrel-command-map)
   (require 'lazy-herdrel)
