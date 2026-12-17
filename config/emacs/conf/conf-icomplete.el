@@ -173,6 +173,7 @@
                                     herdrel-send-region
                                     herdrel-send
                                     herdrel-set-group
+                                    herdrel-send-context
                                     herdrel-kill
                                     herdrel-switch
                                     pi-fork
