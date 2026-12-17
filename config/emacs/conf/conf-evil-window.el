@@ -204,6 +204,7 @@
                                                  herdrel-list
                                                  herdrel-agents
                                                  herdrel-machines
+                                                 herdrel-chat-open
                                                  herdrel-run-agent-dwim
                                                  emagent emagent-sessions-visit
                                                  emagent-list-sessions

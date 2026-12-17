@@ -59,6 +59,8 @@ leading \"…\" is prepended, so the most specific segment survives."
   (setq herdrel-vt-buffer-name-fields '(program name  cwd-name address))
   (herdrel-notify-mode 1)
   (keymap-global-set "C-c a" herdrel-command-map)
+  (keymap-set herdrel-agents-mode-map "o" #'herdrel-chat-open)
+  (keymap-set herdrel-agents-mode-map "v" #'herdrel-observe)
   (require 'lazy-herdrel)
   (herdrel--install-keys)
   )
