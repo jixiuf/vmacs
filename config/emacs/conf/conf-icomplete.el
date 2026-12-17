@@ -175,6 +175,8 @@
                                     herdrel-set-group
                                     herdrel-send-context
                                     herdrel-kill
+                                    herdrel-agent-resume
+                                    herdrel-agent-new
                                     herdrel-switch
                                     pi-fork
                                     pi-search-prompt
@@ -184,8 +186,8 @@
                                     consult-ripgrep-root-symbol consult-ripgrep-default))
              (and (member this-command '(completion-at-point))
                   (not (minibufferp)))
-             (member last-command '( emagent-switch-session compile-dwim-run consult-todo-project
-                                     widget-field-activate consult-todo-all consult-todo)))
+             (member last-command '(emagent-switch-session compile-dwim-run consult-todo-project
+                                                           widget-field-activate consult-todo-all consult-todo)))
     (setq-local icomplete-vertical-mode t)
     (when (minibufferp)
       (add-hook 'icomplete-minibuffer-setup-hook

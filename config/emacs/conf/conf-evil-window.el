@@ -205,6 +205,9 @@
                                                  herdrel-agents
                                                  herdrel-machines
                                                  herdrel-chat-open
+                                                 herdrel-agent-new
+                                                 herdrel-chat-ctrl-c-ctrl-c
+                                                 herdrel-agent-resume
                                                  herdrel-run-agent-dwim
                                                  emagent emagent-sessions-visit
                                                  emagent-list-sessions
