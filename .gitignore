@@ -168,3 +168,4 @@ dots/pi/agent/mcp-last-seen-version.json
 dots/pi/agent/pi-cache-optimizer-stats.d/archive/
 .rpi/
 config/emacs/emagent-history.el
+dots/pi/pi-acp/session-map.json
