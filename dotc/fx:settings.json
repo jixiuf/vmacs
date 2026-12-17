@@ -226,5 +226,6 @@
   "effort": "auto",
   "fast_mode": false,
   "ultrafast_mode": false,
-  "fast_mode_model_bound": true
+  "fast_mode_model_bound": true,
+  "message_background": true
 }
