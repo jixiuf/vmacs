@@ -173,6 +173,7 @@
                                     herdrel-send-region
                                     herdrel-send
                                     herdrel-set-group
+                                    ghostel-yank-pop
                                     herdrel-send-context
                                     herdrel-kill
                                     herdrel-agent-resume
