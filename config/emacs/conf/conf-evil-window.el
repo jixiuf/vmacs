@@ -205,6 +205,7 @@
                                                  herdrel-agents
                                                  herdrel-machines
                                                  herdrel-chat-open
+                                                 herdrel-project-list
                                                  herdrel-agent-new
                                                  herdrel-chat-ctrl-c-ctrl-c
                                                  herdrel-agent-resume

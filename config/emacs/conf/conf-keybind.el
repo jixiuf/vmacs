@@ -142,7 +142,7 @@
 (keymap-global-set  "C-c k" 'dired-jump)
 (keymap-global-set  "C-c $" 'toggle-truncate-lines)
 (keymap-global-set  "C-c w l" #'git-link)
-(keymap-global-set "C-c p" 'list-packages)
+(keymap-global-set "C-c w p" 'list-packages)
 (defun hel-make-C-i-and-C-m-available ()
   "Make Emacs distinguish `TAB' from `C-i' and `RET' from `C-m'."
   (when (display-graphic-p) ;; do translation only in gui
