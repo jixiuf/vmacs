@@ -60,6 +60,7 @@ leading \"…\" is prepended, so the most specific segment survives."
   (herdrel-notify-mode 1)
   (keymap-global-set "C-c a" herdrel-command-map)
   (keymap-global-set "C-c p" #'herdrel-project-list)
+  (keymap-global-set "C-c <tab>" #'herdrel-list)
   (keymap-set herdrel-command-map "b" #'herdrel-project-switch)
   (keymap-set herdrel-command-map "C-i" #'herdrel-list)
   (keymap-set herdrel-command-map "<tab>" #'herdrel-list)
