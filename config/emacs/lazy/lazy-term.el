@@ -316,19 +316,17 @@ project root and joins the project's group.  Returns its buffer."
             :cwd (lazy-term--create-directory)
             :line nil))
     (let* ((machine (lazy-term--machine))
-           (root (lazy-term--project-root))
+           ;; (root (lazy-term--project-root))
            (command (or (lazy-term--agent-command)
                         (and (boundp 'herdrel-agent-command)
                              (stringp herdrel-agent-command)
                              herdrel-agent-command)
                         "")))
-      (unless (or machine root)
-        (user-error "Lazy-term: not inside a `project.el' project"))
       (cdr (herdrel-run-dwim
             :machine machine
             ;; A remote directory has no local `project.el' project: start
             ;; the agent there, in the caller's directory.
-            :cwd (if machine (lazy-term--create-directory) root)
+            :cwd (lazy-term--create-directory)
             :line command)))))
 
 (defun lazy-term--create-directory ()
@@ -380,14 +378,27 @@ toggles show their app instead of hiding it."
 
 ;;; Entry points
 
+(defun lazy-term--read-directory (prompt)
+  "Read the directory a new terminal starts in, prompting with PROMPT.
+The directory the command was invoked from is the default, so an
+unmodified answer starts the new terminal right here.  The answer
+becomes the command's origin: machine, project and starting directory
+all follow the one chosen."
+  (expand-file-name
+   (read-directory-name prompt (lazy-term--origin) nil t)))
+
 ;;;###autoload
 (defun lazy-term-show-terminal (&optional new)
   "Show the terminal app: every shell of this machine, with one shown.
 A shell of the current project is shown first, then the one on screen,
 then any other; the agents' buffers are closed.  With prefix argument
-NEW, a new shell is started there and the existing ones are only listed."
+NEW, ask which directory to start a shell in - the one the command runs
+in is the default - and start a new shell there."
   (interactive "P")
-  (let ((lazy-term--caller-directory default-directory))
+  (let ((lazy-term--caller-directory
+         (if new
+             (lazy-term--read-directory "New shell directory: ")
+           default-directory)))
     (lazy-term--show 'shell new)))
 
 ;;;###autoload
@@ -404,9 +415,14 @@ again."
 An agent of the current project is shown first - that is what makes each
 project land on its own agent - then the one on screen, then any other.
 The terminal app's buffers are closed first.  With prefix argument NEW,
-`lazy-term-agent-command' is started as a new agent of this project."
+ask which directory to start an agent in - the one the command runs in
+is the default - then start that project's agent anew, even when the
+project already has one."
   (interactive "P")
-  (let ((lazy-term--caller-directory default-directory))
+  (let ((lazy-term--caller-directory
+         (if new
+             (lazy-term--read-directory "New agent directory: ")
+           default-directory)))
     (lazy-term--show 'agent new)))
 
 ;;;###autoload
@@ -420,29 +436,26 @@ again."
 ;;;###autoload
 (defun lazy-term-toggle-terminal (&optional new)
   "Show the terminal app, or hide it when it is the one on screen.
-With prefix argument NEW, show it and start a new shell."
+With prefix argument NEW, ask which directory to start a shell in - the
+one the command runs in is the default - and start a new shell there."
   (interactive "P")
-  (let ((lazy-term--caller-directory default-directory))
-    (if (and (eq (lazy-term-current-app) 'shell) (not new))
-        (lazy-term-hide-terminal)
-      (lazy-term-show-terminal new))))
+  (if (and (eq (lazy-term-current-app) 'shell) (not new))
+      (lazy-term-hide-terminal)
+    (lazy-term-show-terminal new)))
 
 ;;;###autoload
 (defun lazy-term-toggle-agents (&optional new)
   "Show the agent app, or hide it when it is the one on screen.
-With prefix argument NEW, show it and start this project's agent anew,
-even when the project already has one."
+With prefix argument NEW, ask which directory to start an agent in - the
+one the command runs in is the default - then start that project's agent
+anew, even when the project already has one."
   (interactive "P")
-  (let ((lazy-term--caller-directory default-directory))
-    (if (and (eq (lazy-term-current-app) 'agent) (not new))
-        (lazy-term-hide-agents)
-      (lazy-term-show-agents new))))
+  (if (and (eq (lazy-term-current-app) 'agent) (not new))
+      (lazy-term-hide-agents)
+    (lazy-term-show-agents new)))
 
 ;;; Names the configuration already uses
 
-(defalias 'ghostel-latest #'lazy-term-toggle-terminal)
-(defalias 'lazy-term-agent #'lazy-term-toggle-agents)
-(defalias 'herdrel-project-toggle-agent #'lazy-term-toggle-agents)
 
 (provide 'lazy-term)
 ;;; lazy-term.el ends here
