@@ -123,20 +123,20 @@ else
 fi
 
 export NVM_DIR="$HOME/.nvm"
-# if [ -s "$NVM_DIR/nvm.sh" ]; then
-#      source "$NVM_DIR/nvm.sh"  # This loads nvm
-#      source "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
-# else
-#     # https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.4/install.sh
-#     curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/refs/heads/master/install.sh|bash
-#     \. "$NVM_DIR/nvm.sh"  # This loads nvm
-#     nvm install lts/krypton  # v24.x.x
-#     nvm alias default  lts/krypton
-#     # npm install  @qwen-code/qwen-code@latest -g
-#     # npm install  @github/copilot -g
-#     # npm install  opencode-ai -g
-#     # npm install -g node-gyp; npm install -g openclaw@latest;openclaw onboard --install-daemon
-# fi
+if [ -s "$NVM_DIR/nvm.sh" ]; then
+     source "$NVM_DIR/nvm.sh"  # This loads nvm
+     source "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
+else
+    # https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.4/install.sh
+    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/refs/heads/master/install.sh|bash
+    \. "$NVM_DIR/nvm.sh"  # This loads nvm
+    nvm install lts/krypton  # v24.x.x
+    nvm alias default  lts/krypton
+    # npm install  @qwen-code/qwen-code@latest -g
+    # npm install  @github/copilot -g
+    # npm install  opencode-ai -g
+    # npm install -g node-gyp; npm install -g openclaw@latest;openclaw onboard --install-daemon
+fi
 
 
 function crc32(){
@@ -367,6 +367,18 @@ fi
 # for emacs term.el
 HOSTNAME=$(uname -n)
 USER=$(whoami)
+# ghostel (emacs vterm-like) shell integration: OSC 133 prompt markers + OSC 7 cwd.
+# 让 ghostel 精确识别 prompt 位置（input-start 落在提示符后），否则只能靠
+# ghostel-prompt-regexp 猜，robbyrussell 这类含两个 prompt 字符的主题会猜错。
+# 只在 herdr-core 拉起的终端 shell 里加载：HC_TERMINAL_ID 是 herdr-core
+# terminal_env 注入的指纹（hc run / iTerm2 / kitty / 真正的 ghostty 都没有）。
+# 脚本带幂等 guard，重复 source 无害。
+if [[ -n "$HC_TERMINAL_ID" ]]; then
+    _ghostel_zsh="$HOME/vmacs/config/emacs/elpa/ghostel/etc/shell/ghostel.zsh"
+    [ -r "$_ghostel_zsh" ] && source "$_ghostel_zsh"
+    unset _ghostel_zsh
+fi
+
 case $TERM in
     dumb)
         #在 Emacs 终端 中使用 Zsh 的一些设置 及 Eamcs tramp sudo 远程连接的设置
@@ -549,13 +561,9 @@ alias rcp='rsync -avz -Erltm  --delete '
 # }
 
 export GOTOOLCHAIN=local
-alias pi=' gpg -q --no-tty -d ~/.authinfo.gpg > /dev/null; pi'
+# alias pi=' gpg -q --no-tty -d ~/.authinfo.gpg > /dev/null; pi'
 
 # octet-pi-compat 读取 Pi 配置时拒绝跟随符号链接（~/.pi -> ~/vmacs/dots/pi），
 # 所以指向真实路径；pi 自己同样认这个变量。
-export PI_CODING_AGENT_DIR="$HOME/vmacs/dots/pi/agent"
+# export PI_CODING_AGENT_DIR="$HOME/vmacs/dots/pi/agent"
 
-
-
-# rpi im-message: 从 lark-cli 凭据动态读取飞书应用密钥（不落第二份盘）
-# export RPI_FEISHU_APP_SECRET="$(authinfo-token feishu-chat)"
