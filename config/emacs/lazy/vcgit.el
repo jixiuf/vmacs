@@ -4,7 +4,7 @@
 ;; - Unpulled commit log shown inline (inserted into buffer header)
 ;; - Recent branch commit log shown inline (inserted into buffer header)
 ;; - Uses Emacs 31's built-in outgoing (unpushed) count
-;; - TODO/FIXME search displayed in the footer
+;; - TODO/FIXME search displayed in the footer (`vcgit-show-todos')
 ;; - outline-minor-mode for folding sections
 
 ;; Requirements: Emacs 31+
@@ -49,6 +49,13 @@
   "Regexp for level-2 outline headings in `vc-dir-mode'."
   :group 'vcgit
   :type 'string)
+
+(defcustom vcgit-show-todos t
+  "Whether to search TODO/FIXME items and show them in the vc-dir footer.
+Requires `rg' (ripgrep).  Set to nil to skip the search entirely;
+a `vc-dir-refresh' then clears any previously shown section."
+  :group 'vcgit
+  :type 'boolean)
 
 (defface vcgit-todo-face
   '((t (:foreground "Red" :box (:line-width 2 :color "grey75"
@@ -335,53 +342,54 @@ current buffer still looks like a Git vc-dir buffer."
 
 (defun vcgit-dir--todo (gen)
   "Search for TODO/FIXME items and display them in the vc-dir footer.
-Uses `start-file-process' so remote (Tramp) directories run `rg'
-on the remote host (the trailing t in `executable-find' asks for a
-remote search).  Skips when `rg' is unavailable there.  GEN is the
-refresh generation at spawn time; the result is dropped if the
-vc-dir buffer has been refreshed since."
-  (if (executable-find "rg" t)
-      (let* ((default-directory (expand-file-name default-directory))
-             ;; Fresh hidden buffer per run: `start-file-process' reuses
-             ;; an existing buffer without erasing it, so a fixed name
-             ;; would accumulate output across refreshes.
-             (buf (generate-new-buffer " *vc-todo*"))
-             (curbuf (current-buffer))
-             ;; Bound before spawning so the handler below can always
-             ;; refer to it: if `start-file-process' itself signals,
-             ;; `proc' would otherwise be an unbound lexical variable
-             ;; and the handler would fail with `void-variable proc'.
-             (proc nil))
-        (condition-case err
-            (progn
-              (setq proc (start-file-process "vc-todo" buf
-                                             "rg" "--line-number"
-                                             "--max-filesize=1M"
-                                             "-g" "!*.git*"
-                                             "TODO:|FIXME:" "."))
-              (set-process-query-on-exit-flag proc nil)
-              (set-process-sentinel
-               proc
-               (lambda (proc _ev)
-                 ;; A sentinel can also fire on non-termination events
-                 ;; (e.g. a Tramp connection change) while rg is still
-                 ;; running; act only once the process is really gone.
-                 ;; `process-live-p' covers exit/signal/closed/failed,
-                 ;; unlike a hand-written status list.
-                 (when (not (process-live-p proc))
-                   (when (vcgit--gen-current-p curbuf gen)
-                     (vcgit--todo-finish (process-buffer proc) curbuf))
-                   (let ((kill-buffer-query-functions nil))
-                     (when (buffer-live-p (process-buffer proc))
-                       (kill-buffer (process-buffer proc))))))))
-          (error
-           (message "vcgit: todo start-process failed: %S" err)
-           (let ((kill-buffer-query-functions nil))
-             (when (process-live-p proc)
-               (delete-process proc))
-             (when (buffer-live-p buf)
-               (kill-buffer buf))))))
-    (message "vcgit: skip TODO search (no rg available)")))
+No-op when `vcgit-show-todos' is nil.  Uses `start-file-process' so
+remote (Tramp) directories run `rg' on the remote host (the trailing
+t in `executable-find' asks for a remote search).  Skips when `rg'
+is unavailable there.  GEN is the refresh generation at spawn time;
+the result is dropped if the vc-dir buffer has been refreshed since."
+  (when vcgit-show-todos
+    (if (executable-find "rg" t)
+        (let* ((default-directory (expand-file-name default-directory))
+               ;; Fresh hidden buffer per run: `start-file-process' reuses
+               ;; an existing buffer without erasing it, so a fixed name
+               ;; would accumulate output across refreshes.
+               (buf (generate-new-buffer " *vc-todo*"))
+               (curbuf (current-buffer))
+               ;; Bound before spawning so the handler below can always
+               ;; refer to it: if `start-file-process' itself signals,
+               ;; `proc' would otherwise be an unbound lexical variable
+               ;; and the handler would fail with `void-variable proc'.
+               (proc nil))
+          (condition-case err
+              (progn
+                (setq proc (start-file-process "vc-todo" buf
+                                               "rg" "--line-number"
+                                               "--max-filesize=1M"
+                                               "-g" "!*.git*"
+                                               "TODO:|FIXME:" "."))
+                (set-process-query-on-exit-flag proc nil)
+                (set-process-sentinel
+                 proc
+                 (lambda (proc _ev)
+                   ;; A sentinel can also fire on non-termination events
+                   ;; (e.g. a Tramp connection change) while rg is still
+                   ;; running; act only once the process is really gone.
+                   ;; `process-live-p' covers exit/signal/closed/failed,
+                   ;; unlike a hand-written status list.
+                   (when (not (process-live-p proc))
+                     (when (vcgit--gen-current-p curbuf gen)
+                       (vcgit--todo-finish (process-buffer proc) curbuf))
+                     (let ((kill-buffer-query-functions nil))
+                       (when (buffer-live-p (process-buffer proc))
+                         (kill-buffer (process-buffer proc))))))))
+            (error
+             (message "vcgit: todo start-process failed: %S" err)
+             (let ((kill-buffer-query-functions nil))
+               (when (process-live-p proc)
+                 (delete-process proc))
+               (when (buffer-live-p buf)
+                 (kill-buffer buf))))))
+      (message "vcgit: skip TODO search (no rg available)"))))
 
 
 ;;; Outline setup
