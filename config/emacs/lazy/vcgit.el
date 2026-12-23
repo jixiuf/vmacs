@@ -50,7 +50,7 @@
   :group 'vcgit
   :type 'string)
 
-(defcustom vcgit-show-todos t
+(defcustom vcgit-show-todos nil
   "Whether to search TODO/FIXME items and show them in the vc-dir footer.
 Requires `rg' (ripgrep).  Set to nil to skip the search entirely;
 a `vc-dir-refresh' then clears any previously shown section."
