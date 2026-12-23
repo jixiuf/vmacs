@@ -1,99 +1,108 @@
 {
-  "provider": "deepseek",
+  "effort": "auto",
+  "experimental": {
+    "hooks": true
+  },
+  "auto_upgrade": false,
+  "fast_mode": false,
+  "message_background": true,
+  "models": {
+    "deepseek": "deepseek-flash",
+    "zai": "glm-5.3-flash",
+    "dedao": "gpt-5.6-sol"
+  },
+  "provider": "dedao",
   "providers": {
     "deepseek": {
-      "protocol": "openai-chat-completions",
-      "base_url": "https://api.deepseek.com",
       "auth": {
-        "type": "command",
         "command": [
           "/usr/local/bin/authinfo-token",
           "-j",
           "deepseek.com"
-        ]
+        ],
+        "type": "command"
       },
+      "base_url": "https://api.deepseek.com",
       "fetch_models": true,
-      "title_model": "deepseek-flash",
-      "vision_model": "deepseek-flash",
       "model_metadata": {
         "deepseek-flash": {
           "context_window": 1000000,
           "max_output_tokens": 384000,
-          "supports_tool_use": true,
-          "supports_vision": true,
           "reasoning_efforts": {
+            "high": {
+              "reasoning_effort": "high",
+              "thinking": {
+                "type": "enabled"
+              }
+            },
+            "low": {
+              "reasoning_effort": "low",
+              "thinking": {
+                "type": "enabled"
+              }
+            },
+            "max": {
+              "reasoning_effort": "max",
+              "thinking": {
+                "type": "enabled"
+              }
+            },
             "off": {
               "thinking": {
                 "type": "disabled"
               }
-            },
-            "low": {
-              "thinking": {
-                "type": "enabled"
-              },
-              "reasoning_effort": "low"
-            },
-            "high": {
-              "thinking": {
-                "type": "enabled"
-              },
-              "reasoning_effort": "high"
-            },
-            "max": {
-              "thinking": {
-                "type": "enabled"
-              },
-              "reasoning_effort": "max"
             }
-          }
+          },
+          "supports_tool_use": true,
+          "supports_vision": true
         },
         "deepseek-v4-pro": {
           "context_window": 1000000,
           "max_output_tokens": 384000,
-          "supports_tool_use": true,
-          "supports_vision": false,
           "reasoning_efforts": {
+            "high": {
+              "reasoning_effort": "high",
+              "thinking": {
+                "type": "enabled"
+              }
+            },
+            "low": {
+              "reasoning_effort": "low",
+              "thinking": {
+                "type": "enabled"
+              }
+            },
+            "max": {
+              "reasoning_effort": "max",
+              "thinking": {
+                "type": "enabled"
+              }
+            },
             "off": {
               "thinking": {
                 "type": "disabled"
               }
-            },
-            "low": {
-              "thinking": {
-                "type": "enabled"
-              },
-              "reasoning_effort": "low"
-            },
-            "high": {
-              "thinking": {
-                "type": "enabled"
-              },
-              "reasoning_effort": "high"
-            },
-            "max": {
-              "thinking": {
-                "type": "enabled"
-              },
-              "reasoning_effort": "max"
             }
-          }
+          },
+          "supports_tool_use": true,
+          "supports_vision": false
         }
-      }
+      },
+      "protocol": "openai-chat-completions",
+      "title_model": "deepseek-flash",
+      "vision_model": "deepseek-flash"
     },
     "zai": {
-      "protocol": "openai-chat-completions",
-      "base_url": "https://api.z.ai/api/paas/v4",
       "auth": {
-        "type": "command",
         "command": [
           "/usr/local/bin/authinfo-token",
           "-j",
           "z.ai"
-        ]
+        ],
+        "type": "command"
       },
+      "base_url": "https://api.z.ai/api/paas/v4",
       "fetch_models": true,
-      "title_model": "glm-5.3-flash",
-      "vision_model": "glm-5.3-flash",
       "model_defaults": {
         "context_window": 131072,
         "max_output_tokens": 65536,
@@ -101,131 +110,177 @@
         "supports_vision": false
       },
       "model_metadata": {
-        "glm-5.4": {
-          "context_window": 1048576,
-          "max_output_tokens": 131072,
-          "supports_tool_use": true,
-          "supports_vision": true,
-          "reasoning_efforts": {
-            "low": {
-              "thinking": {
-                "type": "enabled"
-              },
-              "reasoning_effort": "low"
-            },
-            "high": {
-              "thinking": {
-                "type": "enabled"
-              },
-              "reasoning_effort": "high"
-            },
-            "max": {
-              "thinking": {
-                "type": "enabled"
-              },
-              "reasoning_effort": "max"
-            }
-          }
-        },
-        "glm-5.3": {
-          "context_window": 1048576,
-          "max_output_tokens": 131072,
-          "supports_tool_use": true,
-          "supports_vision": false,
-          "reasoning_efforts": {
-            "low": {
-              "thinking": {
-                "type": "enabled"
-              },
-              "reasoning_effort": "low"
-            },
-            "high": {
-              "thinking": {
-                "type": "enabled"
-              },
-              "reasoning_effort": "high"
-            },
-            "max": {
-              "thinking": {
-                "type": "enabled"
-              },
-              "reasoning_effort": "max"
-            }
-          }
-        },
-        "glm-5.3-flash": {
-          "context_window": 1048576,
-          "max_output_tokens": 131072,
-          "supports_tool_use": true,
-          "supports_vision": true,
-          "reasoning_efforts": {
-            "low": {
-              "thinking": {
-                "type": "enabled"
-              },
-              "reasoning_effort": "low"
-            },
-            "high": {
-              "thinking": {
-                "type": "enabled"
-              },
-              "reasoning_effort": "high"
-            },
-            "max": {
-              "thinking": {
-                "type": "enabled"
-              },
-              "reasoning_effort": "max"
-            }
-          }
-        },
-        "glm-5.3-flashx": {
-          "context_window": 1048576,
-          "max_output_tokens": 131072,
-          "supports_tool_use": true,
-          "supports_vision": true,
-          "reasoning_efforts": {
-            "low": {
-              "thinking": {
-                "type": "enabled"
-              },
-              "reasoning_effort": "low"
-            },
-            "high": {
-              "thinking": {
-                "type": "enabled"
-              },
-              "reasoning_effort": "high"
-            },
-            "max": {
-              "thinking": {
-                "type": "enabled"
-              },
-              "reasoning_effort": "max"
-            }
-          }
-        },
         "glm-4.6": {
           "context_window": 204800,
           "max_output_tokens": 131072,
           "supports_tool_use": true,
           "supports_vision": false
+        },
+        "glm-5.3": {
+          "context_window": 1048576,
+          "max_output_tokens": 131072,
+          "reasoning_efforts": {
+            "high": {
+              "reasoning_effort": "high",
+              "thinking": {
+                "type": "enabled"
+              }
+            },
+            "low": {
+              "reasoning_effort": "low",
+              "thinking": {
+                "type": "enabled"
+              }
+            },
+            "max": {
+              "reasoning_effort": "max",
+              "thinking": {
+                "type": "enabled"
+              }
+            }
+          },
+          "supports_tool_use": true,
+          "supports_vision": false
+        },
+        "glm-5.3-flash": {
+          "context_window": 1048576,
+          "max_output_tokens": 131072,
+          "reasoning_efforts": {
+            "high": {
+              "reasoning_effort": "high",
+              "thinking": {
+                "type": "enabled"
+              }
+            },
+            "low": {
+              "reasoning_effort": "low",
+              "thinking": {
+                "type": "enabled"
+              }
+            },
+            "max": {
+              "reasoning_effort": "max",
+              "thinking": {
+                "type": "enabled"
+              }
+            }
+          },
+          "supports_tool_use": true,
+          "supports_vision": true
+        },
+        "glm-5.3-flashx": {
+          "context_window": 1048576,
+          "max_output_tokens": 131072,
+          "reasoning_efforts": {
+            "high": {
+              "reasoning_effort": "high",
+              "thinking": {
+                "type": "enabled"
+              }
+            },
+            "low": {
+              "reasoning_effort": "low",
+              "thinking": {
+                "type": "enabled"
+              }
+            },
+            "max": {
+              "reasoning_effort": "max",
+              "thinking": {
+                "type": "enabled"
+              }
+            }
+          },
+          "supports_tool_use": true,
+          "supports_vision": true
+        },
+        "glm-5.4": {
+          "context_window": 1048576,
+          "max_output_tokens": 131072,
+          "reasoning_efforts": {
+            "high": {
+              "reasoning_effort": "high",
+              "thinking": {
+                "type": "enabled"
+              }
+            },
+            "low": {
+              "reasoning_effort": "low",
+              "thinking": {
+                "type": "enabled"
+              }
+            },
+            "max": {
+              "reasoning_effort": "max",
+              "thinking": {
+                "type": "enabled"
+              }
+            }
+          },
+          "supports_tool_use": true,
+          "supports_vision": true
         }
-      }
+      },
+      "protocol": "openai-chat-completions",
+      "title_model": "glm-5.3-flash",
+      "vision_model": "glm-5.3-flash"
+    },
+    "dedao": {
+      "auth": {
+        "command": [
+          "/usr/local/bin/authinfo-token",
+          "-j",
+          "llm.dedao.cn"
+        ],
+        "type": "command"
+      },
+      "base_url": "https://llm.dedao.cn/v1",
+      "fetch_models": true,
+      "model_defaults": {
+        "context_window": 128000,
+        "max_output_tokens": 16384,
+        "supports_tool_use": true,
+        "supports_vision": false
+      },
+      "model_metadata": {
+        "gpt-5.6-sol": {
+          "context_window": 1050000,
+          "max_output_tokens": 128000,
+          "supports_tool_use": true,
+          "supports_vision": true
+        },
+        "gpt-5.6-terra": {
+          "context_window": 1050000,
+          "max_output_tokens": 128000,
+          "supports_tool_use": true,
+          "supports_vision": true
+        },
+        "gpt-5.6-luna": {
+          "context_window": 1050000,
+          "max_output_tokens": 128000,
+          "supports_tool_use": true,
+          "supports_vision": true
+        },
+        "grok-4.7": {
+          "context_window": 500000,
+          "supports_tool_use": true,
+          "supports_vision": true
+        },
+        "kimi-k3": {
+          "context_window": 1048576,
+          "max_output_tokens": 131072,
+          "supports_tool_use": true,
+          "supports_vision": true
+        }
+      },
+      "protocol": "openai-chat-completions",
+      "title_model": "gpt-5.6-sol"
     }
-  },
-  "models": {
-    "deepseek": "deepseek-flash",
-    "zai": "glm-5.4"
   },
   "status_line": {
     "context": true,
     "session": true,
     "workspace": true
   },
-  "effort": "auto",
-  "fast_mode": false,
-  "ultrafast_mode": false,
-  "fast_mode_model_bound": true,
-  "message_background": true
+  "ultrafast_mode": false
 }
