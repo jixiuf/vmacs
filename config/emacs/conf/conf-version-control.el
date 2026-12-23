@@ -15,6 +15,8 @@
 (setq-default
  ;; 只让vc支持git svn , 可以加快vc的一些处理
  vc-handled-backends '(Git )         ;default '(RCS CVS SVN SCCS Bzr Git Hg Mtn Arch)
+ vc-dir-async-header-values nil
+ 
  vc-command-messages nil
  vc-find-revision-no-save t
  vc-dir-process-output-limit 20000
