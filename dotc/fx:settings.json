@@ -11,7 +11,7 @@
     "zai": "glm-5.3-flash",
     "dedao": "gpt-5.6-sol"
   },
-  "provider": "dedao",
+  "provider": "zai",
   "providers": {
     "deepseek": {
       "auth": {
@@ -30,26 +30,23 @@
           "max_output_tokens": 384000,
           "reasoning_efforts": {
             "high": {
-              "reasoning_effort": "high",
-              "thinking": {
-                "type": "enabled"
+              "reasoning": {
+                "effort": "high"
               }
             },
             "low": {
-              "reasoning_effort": "low",
-              "thinking": {
-                "type": "enabled"
+              "reasoning": {
+                "effort": "low"
               }
             },
             "max": {
-              "reasoning_effort": "max",
-              "thinking": {
-                "type": "enabled"
+              "reasoning": {
+                "effort": "max"
               }
             },
             "off": {
-              "thinking": {
-                "type": "disabled"
+              "reasoning": {
+                "effort": "none"
               }
             }
           },
@@ -61,26 +58,23 @@
           "max_output_tokens": 384000,
           "reasoning_efforts": {
             "high": {
-              "reasoning_effort": "high",
-              "thinking": {
-                "type": "enabled"
+              "reasoning": {
+                "effort": "high"
               }
             },
             "low": {
-              "reasoning_effort": "low",
-              "thinking": {
-                "type": "enabled"
+              "reasoning": {
+                "effort": "low"
               }
             },
             "max": {
-              "reasoning_effort": "max",
-              "thinking": {
-                "type": "enabled"
+              "reasoning": {
+                "effort": "max"
               }
             },
             "off": {
-              "thinking": {
-                "type": "disabled"
+              "reasoning": {
+                "effort": "none"
               }
             }
           },
@@ -88,7 +82,7 @@
           "supports_vision": false
         }
       },
-      "protocol": "openai-chat-completions",
+      "protocol": "openai-responses",
       "title_model": "deepseek-flash",
       "vision_model": "deepseek-flash"
     },
@@ -101,7 +95,7 @@
         ],
         "type": "command"
       },
-      "base_url": "https://api.z.ai/api/paas/v4",
+      "base_url": "https://api.z.ai/api/v1",
       "fetch_models": true,
       "model_defaults": {
         "context_window": 131072,
@@ -121,21 +115,18 @@
           "max_output_tokens": 131072,
           "reasoning_efforts": {
             "high": {
-              "reasoning_effort": "high",
-              "thinking": {
-                "type": "enabled"
+              "reasoning": {
+                "effort": "high"
               }
             },
             "low": {
-              "reasoning_effort": "low",
-              "thinking": {
-                "type": "enabled"
+              "reasoning": {
+                "effort": "low"
               }
             },
             "max": {
-              "reasoning_effort": "max",
-              "thinking": {
-                "type": "enabled"
+              "reasoning": {
+                "effort": "max"
               }
             }
           },
@@ -147,21 +138,18 @@
           "max_output_tokens": 131072,
           "reasoning_efforts": {
             "high": {
-              "reasoning_effort": "high",
-              "thinking": {
-                "type": "enabled"
+              "reasoning": {
+                "effort": "high"
               }
             },
             "low": {
-              "reasoning_effort": "low",
-              "thinking": {
-                "type": "enabled"
+              "reasoning": {
+                "effort": "low"
               }
             },
             "max": {
-              "reasoning_effort": "max",
-              "thinking": {
-                "type": "enabled"
+              "reasoning": {
+                "effort": "max"
               }
             }
           },
@@ -173,21 +161,18 @@
           "max_output_tokens": 131072,
           "reasoning_efforts": {
             "high": {
-              "reasoning_effort": "high",
-              "thinking": {
-                "type": "enabled"
+              "reasoning": {
+                "effort": "high"
               }
             },
             "low": {
-              "reasoning_effort": "low",
-              "thinking": {
-                "type": "enabled"
+              "reasoning": {
+                "effort": "low"
               }
             },
             "max": {
-              "reasoning_effort": "max",
-              "thinking": {
-                "type": "enabled"
+              "reasoning": {
+                "effort": "max"
               }
             }
           },
@@ -199,21 +184,18 @@
           "max_output_tokens": 131072,
           "reasoning_efforts": {
             "high": {
-              "reasoning_effort": "high",
-              "thinking": {
-                "type": "enabled"
+              "reasoning": {
+                "effort": "high"
               }
             },
             "low": {
-              "reasoning_effort": "low",
-              "thinking": {
-                "type": "enabled"
+              "reasoning": {
+                "effort": "low"
               }
             },
             "max": {
-              "reasoning_effort": "max",
-              "thinking": {
-                "type": "enabled"
+              "reasoning": {
+                "effort": "max"
               }
             }
           },
@@ -221,7 +203,7 @@
           "supports_vision": true
         }
       },
-      "protocol": "openai-chat-completions",
+      "protocol": "openai-responses",
       "title_model": "glm-5.3-flash",
       "vision_model": "glm-5.3-flash"
     },
@@ -273,7 +255,7 @@
           "supports_vision": true
         }
       },
-      "protocol": "openai-chat-completions",
+      "protocol": "openai-responses",
       "title_model": "gpt-5.6-sol"
     }
   },
