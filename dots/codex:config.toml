@@ -183,7 +183,10 @@ extends = ":workspace"
 "~/.codex/memories_*.sqlite*" = "deny"
 "~/.codex/state_*.sqlite*" = "deny"
 "~/.codex/turn_metadata_*.sqlite*" = "deny"
-"/export/ebook" = "deny"
+# "/export/home/vmacs" = "deny"
+# "/export/home/.emacs.d" = "deny"
+# "/export/vmacs" = "deny"
+"/Users/ebook" = "deny"
 "~/Documents/" = "deny"
 "~/Downloads/" = "deny"
 # Limit expansion work for unreadable glob patterns.
@@ -238,6 +241,9 @@ trust_level = "trusted"
 trust_level = "trusted"
 
 [projects."/Users/jixiuf/vmacs/config/emacs/elpa/helixel"]
+trust_level = "trusted"
+
+[projects."/tmp"]
 trust_level = "trusted"
 
 [projects."/Users/jixiuf/vmacs"]
