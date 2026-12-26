@@ -7,7 +7,7 @@ model_provider = "dedao"
 model = "gpt-5.6-sol"
 model_reasoning_effort = "medium"
 # default_permissions = "codex-restricted-linux"
-default_permissions = "codex-restricted-macos"
+default_permissions = "codex-restricted"
 
 [features]
 # Route sandboxed network traffic through Codex's managed proxy.
@@ -23,17 +23,16 @@ credential_masking = true
 extends = ":workspace"
 
 # Select this profile on the Linux host whose home is /export/home.
-[permissions.codex-restricted-linux]
-extends = "codex-restricted"
+# [permissions.codex-restricted-linux]
+# extends = "codex-restricted"
 
-# Select this profile on the macOS host whose home is /Users/jixiuf.
-[permissions.codex-restricted-macos]
-extends = "codex-restricted"
+# # Select this profile on the macOS host whose home is /Users/jixiuf.
+# [permissions.codex-restricted-macos]
+# extends = "codex-restricted"
 
 [permissions.codex-restricted.filesystem]
 "~/.fx" = "deny"
 "~/.fx-lark" = "deny"
-# "/export/home/.agents" = "deny"
 "~/.ssh" = "read"
 "~/.ssh/config" = "read"
 "~/.ssh/known_hosts" = "read"
@@ -106,7 +105,6 @@ extends = "codex-restricted"
 "~/.dcp" = "deny"
 "~/.cms" = "deny"
 "~/.lark-cli" = "deny"
-# "/export/home/**/.git*" = "deny"
 "~/.rpi" = "deny"
 "~/.pi" = "deny"
 "~/**/.bash*" = "deny"
@@ -185,9 +183,6 @@ extends = "codex-restricted"
 "~/.codex/memories_*.sqlite*" = "deny"
 "~/.codex/state_*.sqlite*" = "deny"
 "~/.codex/turn_metadata_*.sqlite*" = "deny"
-# "/export/home/vmacs" = "deny"
-# "/export/home/.emacs.d" = "deny"
-# "/export/vmacs" = "deny"
 "/export/ebook" = "deny"
 "~/Documents/" = "deny"
 "~/Downloads/" = "deny"
@@ -222,39 +217,15 @@ allow_local_binding = true
 [permissions.codex-restricted.network.unix_sockets]
 # Allow SSH authentication through the user's agent without exposing private keys.
 "/Users/jixiuf/.gnupg/S.gpg-agent.ssh" = "allow"
-"/export/home/.gnupg/S.gpg-agent.ssh" = "allow"
 
-[permissions.codex-restricted-linux.credentials]
-# Present a masked copy of each configured credential file to every sandboxed
-# command, including gh, cat, sed, and shells.
-mask_files = true
 
-# Capture only oauth_token values from hosts.yml. The real values may be
-# restored only for HTTPS requests to api.github.com. Keep this inline table
-# on one line for broad TOML parser compatibility.
-files = [
-  { path = "/export/home/.config/gh/hosts.yml", extract = '''(?m)^[ \t]+oauth_token:[ \t]*["']?([^"' \t\r\n#]+)["']?[ \t]*$''', url_prefixes = ["https://api.github.com/"] }
-]
-
-[permissions.codex-restricted-macos.credentials]
+[permissions.codex-restricted.credentials]
 # Same policy for the macOS host. Credential file paths must be absolute, so
 # this host needs a separate child profile rather than a portable ~/ path.
 mask_files = true
 files = [
   { path = "/Users/jixiuf/.config/gh/hosts.yml", extract = '''(?m)^[ \t]+oauth_token:[ \t]*["']?([^"' \t\r\n#]+)["']?[ \t]*$''', url_prefixes = ["https://api.github.com/"] }
 ]
-
-[projects."/export/home"]
-trust_level = "trusted"
-
-[projects."/export/home/repos/fx"]
-trust_level = "trusted"
-
-[projects."/export/home/repos/fx-lark"]
-trust_level = "trusted"
-
-[projects."/export/home/repos/cc-connect"]
-trust_level = "trusted"
 
 
 [projects."/Users/jixiuf"]
