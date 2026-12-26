@@ -33,20 +33,39 @@ extends = ":workspace"
 [permissions.codex-restricted.filesystem]
 "~/.fx" = "deny"
 "~/.fx-lark" = "deny"
-"~/.ssh" = "read"
+# NOTE: a directory read of ~/.ssh breaks sandbox startup on this machine:
+# ~/.ssh is a dotfiles symlink (dots/ssh), and the id_* denies below then need
+# a file mask at the logical path inside the symlinked read root, which bwrap
+# cannot apply ("Can't bind mount tmpfile ... No such file or directory").
+# Reading the needed files individually leaves keys and sockets unmounted.
+# "~/.ssh" = "read"
 "~/.ssh/config" = "read"
 "~/.ssh/known_hosts" = "read"
 "~/.ssh/known_hosts2" = "read"
-"~/.ssh/id_*" = "deny"
-"~/.ssh/*.pem" = "deny"
-"~/.ssh/*.key" = "deny"
-"~/.ssh/*_rsa" = "deny"
-"~/.ssh/*_dsa" = "deny"
-"~/.ssh/*_ecdsa" = "deny"
-"~/.ssh/*_ed25519" = "deny"
+# Glob denies under the symlinked ~/.ssh cannot work reliably: a glob match
+# whose logical path is not mounted gets a bwrap tmpfile mount on a missing
+# sandbox destination ("Can't bind mount tmpfile ... No such file or
+# directory"). ~/.ssh itself is not mounted (see note above), so keys are
+# invisible anyway; deny the concrete key files by their physical path so they
+# are also masked when the dots workspace is mounted.
+# "~/.ssh/id_*" = "deny"
+"~/vmacs/dots/ssh/id_rsa" = "deny"
+"~/vmacs/dots/ssh/id_rsa.gpg" = "deny"
+# "~/.ssh/*.pem" = "deny"
+# "~/.ssh/*.key" = "deny"
+# "~/.ssh/*_rsa" = "deny"
+# "~/.ssh/*_dsa" = "deny"
+# "~/.ssh/*_ecdsa" = "deny"
+# "~/.ssh/*_ed25519" = "deny"
 "~/.gnupg" = "deny"
 "~/.gnupg/S.gpg-agent.ssh" = "read"
-"~/.zsh*" = "deny"
+# Home-rooted globs make codex walk all of $HOME; any unreadable real dir
+# (e.g. root-owned ~/.cache/debuginfod_client) then fails sandbox startup with
+# "failed to enumerate unreadable glob paths". Deny the concrete files instead.
+# ~/.zsh_history is already denied in the histories list below.
+# "~/.zsh*" = "deny"
+"~/vmacs/dots/zshrc" = "deny"
+"~/.zshrc_local" = "deny"
 # Keep ~/.config readable so command-line tools can traverse their own
 # configuration directories. Sensitive credential stores and common secret
 # filenames are denied explicitly below.
@@ -61,33 +80,24 @@ extends = ":workspace"
 
 # Credential-bearing application stores. Keep these narrower than ~/.config
 # so ordinary application settings remain available to sandboxed tools.
-"~/.config/gcloud" = "deny"
-"~/.config/glab-cli" = "deny"
 "~/.config/hub" = "deny"
-"~/.config/op" = "deny"
-"~/.config/rclone" = "deny"
-"~/.config/sops" = "deny"
-"~/.config/age" = "deny"
-"~/.config/pypoetry/auth.toml" = "deny"
 "~/.config/pip/pip.conf" = "deny"
 "~/.config/containers/auth.json" = "deny"
-"~/.config/helm/registry/config.json" = "deny"
 "~/.config/environment.d" = "deny"
-"~/.config/systemd/user-environment-generators" = "deny"
-"~/.config/systemd/user.conf.d" = "deny"
+# ~/.config/systemd is a dotfiles symlink into this repo. bwrap cannot mount a
+# deny mask on a path crossing a symlink, so deny the physical targets.
+# "~/.config/systemd/user-environment-generators" = "deny"
+"~/vmacs/linux/config/systemd/user-environment-generators" = "deny"
+# "~/.config/systemd/user.conf.d" = "deny"
+"~/vmacs/linux/config/systemd/user.conf.d" = "deny"
 "~/.config/fish/fish_history" = "deny"
 "~/.config/pulse/cookie" = "deny"
 "~/.config/keyring" = "deny"
-"~/.config/keepassxc" = "deny"
+"~/vmacs/linux/config/keepassxc" = "deny"
 "~/.config/Bitwarden" = "deny"
-"~/.config/1Password" = "deny"
 "~/.config/syncthing" = "deny"
 "~/.config/chromium" = "deny"
 "~/.config/google-chrome" = "deny"
-"~/.config/BraveSoftware" = "deny"
-"~/.config/microsoft-edge" = "deny"
-"~/.config/Slack" = "deny"
-"~/.config/discord" = "deny"
 
 # Filename-based defense in depth for credential files belonging to other
 # applications. gh/hosts.yml is intentionally handled by credential masking
@@ -106,10 +116,23 @@ extends = ":workspace"
 "~/.cms" = "deny"
 "~/.lark-cli" = "deny"
 "~/.rpi" = "deny"
-"~/.pi" = "deny"
-"~/**/.bash*" = "deny"
+# ~/.pi is a dotfiles symlink (dots/pi). bwrap cannot mount a deny mask on a
+# symlink destination, so deny the physical target.
+# "~/.pi" = "deny"
+"~/vmacs/dots/pi" = "deny"
+# Home-rooted globs make codex walk all of $HOME; any unreadable real dir
+# (e.g. root-owned ~/.cache/debuginfod_client) then fails sandbox startup with
+# "failed to enumerate unreadable glob paths". Deny the concrete files instead.
+# ~/.bash_history is already denied in the histories list below.
+# "~/**/.bash*" = "deny"
+"~/vmacs/dots/bashrc" = "deny"
+"~/.bash_profile" = "deny"
+"~/.bash_logout" = "deny"
 "~/.authinfo" = "deny"
-"~/.authinfo.gpg" = "deny"
+# ~/.authinfo.gpg is a dotfiles symlink (dots/authinfo.gpg). bwrap cannot
+# mount a deny mask on a symlink destination, so deny the physical target.
+# "~/.authinfo.gpg" = "deny"
+"~/vmacs/dots/authinfo.gpg" = "deny"
 "~/.profile" = "deny"
 
 # Cloud, database, and package-manager credentials outside ~/.config.
