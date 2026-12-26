@@ -30,25 +30,26 @@ keymap:
     remap:
       C-x: [C-x, { escape_next_key: true }]
       # C-c: [C-c, { escape_next_key: true }]
-  - name: space leader normal
-    mode: [normal]
-    application:
-      not: emacs
-    remap:
-    # (keymap-set ewm-mode-map "<Launch9>" (ewm-key :intercept)) ;<Launch9>=f18
-    # (define-key key-translation-map (kbd "<Launch9>") (kbd "C-c")) ;<Launch9>=f18
-      space: [f18, { escape_next_key: true }] # f18 is remaped to C-c in emacs
-      esc:  
-        - set_mode: insert
-        - { launch: ["/usr/local/bin/waybar-bg", "#1e1e2e"] }
-  - name: space leader 
-    mode: [insert]
-    application:
-      not: emacs
-    remap:
-      esc: 
-        - set_mode: normal
-        - { launch: ["/usr/local/bin/waybar-bg", "#2d4f67"] }
+      
+# - name: space leader normal
+#   mode: [normal]
+#   application:
+#     not: emacs
+#   remap:
+#   # (keymap-set ewm-mode-map "<Launch9>" (ewm-key :intercept)) ;<Launch9>=f18
+#   # (define-key key-translation-map (kbd "<Launch9>") (kbd "C-c")) ;<Launch9>=f18
+#     space: [f18, { escape_next_key: true }] # f18 is remaped to C-c in emacs
+# esc:  
+#   - set_mode: insert
+#   - { launch: ["/usr/local/bin/waybar-bg", "#1e1e2e"] }
+  # - name: space leader 
+  #   mode: [insert]
+  #   application:
+  #     not: emacs
+    # remap:
+    #   esc: 
+    #     - set_mode: normal
+    #     - { launch: ["/usr/local/bin/waybar-bg", "#2d4f67"] }
       # f4:  { launch: ["xremap","--client","type  helloworld@helloworld@helloworld helloworld@132ad20397704461481212.onwqaliyun.com\\n"] }
   # - name: Emacs Ghostel Term
   #   application:
@@ -133,7 +134,7 @@ keymap:
       # super-C-Enter:    { launch: ["sh","-c","term.sh --working-directory=$(cwd||echo $HOME) --tmux-session $RANDOM"] }
       super-C-M-Enter: { launch: [ "term.sh","--tmux-session","$RANDOM"] }
       # term.sh --working-directory "/admin@bj-mjq-client-apm-05:~" tmux  attach 
-      super-C-Shift-e: { launch: ["sh","-c","term.sh --termenv=tmux-direct --class=sshemacs --working-directory '/admin@apmprod:~'  -- tmux  new-session -A  -s emacs" ] }
+      super-C-Shift-e: { launch: ["sh","-c","term.sh --termenv=tmux-direct --class=sshemacs --working-directory '/jixiuf@apmprod:~'  -- tmux  new-session -A  -s emacs" ] }
 
       Super-M-m: [s-f]
       Super-C-Tab: { launch: ["sh","-c","killall rofi ||rofi -normal-window -show combi -combi-modes 'drun,run,ssh' -modes combi"] }
