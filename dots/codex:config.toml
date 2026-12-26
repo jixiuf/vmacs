@@ -240,6 +240,9 @@ trust_level = "trusted"
 [projects."/Users/jixiuf/vmacs/config/emacs/elpa/helixel"]
 trust_level = "trusted"
 
+[projects."/Users/jixiuf/vmacs"]
+trust_level = "trusted"
+
 
 [model_providers.deepseek]
 name = "DeepSeek"
@@ -275,5 +278,8 @@ pet = "disabled"
 status_line_use_colors = true
 status_line = ["model-with-reasoning", "current-dir", "thread-name",   "hostname", "git-branch", "context-used", "context-window-size", "provider", "task-progress"]
 show_tooltips = false
+
+[notice.model_migrations]
+"gpt-5.6-sol" = "gpt-6-sol"
 
 
