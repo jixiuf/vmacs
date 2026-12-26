@@ -7,6 +7,8 @@ export ZSH="$HOME/.oh-my-zsh"
 # to know which specific one was loaded, run: echo $RANDOM_THEME
 # See https://github.com/ohmyzsh/ohmyzsh/wiki/Themes
 ZSH_THEME="mrtazz"
+# ZSH_THEME="gianu"
+
 
 # Set list of themes to pick from when loading at random
 # Setting this variable when ZSH_THEME=random will cause zsh to load
@@ -92,7 +94,7 @@ source $ZSH/oh-my-zsh.sh
 alias le=less.sh
 alias curl2='curl --http2-prior-knowledge'
 alias apmdev='TERM=xterm-256color  ssh apmdev'
-alias apmprod="niri-run-or-raise --toggle APMSSH -- term.sh --termenv=tmux-direct --class=APMSSH --working-directory '/admin@apmprod:~' tmux  attach "
+alias apmprod="niri-run-or-raise --toggle APMSSH -- term.sh --termenv=tmux-direct --class=APMSSH --working-directory '/jixiuf@apmprod:~' tmux  attach "
 alias bench='TERM=xterm-256color ssh bench'
 alias k8s='TERM=xterm-256color  ssh k8sdev'
 alias gc='git clone '
@@ -550,13 +552,13 @@ json2csv() {
 # - --delete: 删除目标多余文件
 alias rcp='rsync -avz -Erltm  --delete '
 # up(){
-#     /usr/bin/rsync -avz -CErltm  --delete /var/cache/binpkgs/ admin@apmprod:/data/binpkgs;
-#     # /usr/bin/rsync -avz -CErltm  --delete /var/db/repos/gentoo/* admin@apmprod:/data/gentoo/
+#     /usr/bin/rsync -avz -CErltm  --delete /var/cache/binpkgs/ jixiuf@apmprod:/data/binpkgs;
+#     # /usr/bin/rsync -avz -CErltm  --delete /var/db/repos/gentoo/* jixiuf@apmprod:/data/gentoo/
 # }
 # down(){
 #     # sudo chown jixiuf:portage -R /var/cache/binpkgs/ /var/db/repos/gentoo/;
-#     /usr/bin/rsync -avz -CErltm  --delete admin@apmprod:/data/binpkgs/* /var/cache/binpkgs/;
-#     # /usr/bin/rsync -avz -CErltm  --delete admin@apmprod:/data/gentoo/* /var/db/repos/gentoo/;
+#     /usr/bin/rsync -avz -CErltm  --delete jixiuf@apmprod:/data/binpkgs/* /var/cache/binpkgs/;
+#     # /usr/bin/rsync -avz -CErltm  --delete jixiuf@apmprod:/data/gentoo/* /var/db/repos/gentoo/;
 #     # sudo chown root:portage -R /var/cache/binpkgs/ /var/db/repos/gentoo/
 # }
 
