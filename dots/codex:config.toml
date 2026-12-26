@@ -1,0 +1,308 @@
+# ===== Custom model providers (migrated from ~/.fx/settings.json) =====
+# Auth: bearer token fetched via `authinfo-token` (codex caches it 5 min).
+# NOTE: codex treats the command's stdout as the RAW bearer token, so use
+# `authinfo-token <host>` WITHOUT -j (the -j JSON output would be sent as-is).
+
+model_provider = "dedao"
+model = "gpt-5.6-sol"
+model_reasoning_effort = "medium"
+# default_permissions = "codex-restricted-linux"
+default_permissions = "codex-restricted-macos"
+
+[features]
+# Route sandboxed network traffic through Codex's managed proxy.
+# File-backed credential masking depends on this proxy.
+network_proxy = true
+
+# Replace configured credentials with per-command placeholders. The proxy
+# restores a real credential only for its explicitly allowed HTTPS targets.
+credential_masking = true
+
+[permissions.codex-restricted]
+# Start with normal workspace access, then apply the restrictions below.
+extends = ":workspace"
+
+# Select this profile on the Linux host whose home is /export/home.
+[permissions.codex-restricted-linux]
+extends = "codex-restricted"
+
+# Select this profile on the macOS host whose home is /Users/jixiuf.
+[permissions.codex-restricted-macos]
+extends = "codex-restricted"
+
+[permissions.codex-restricted.filesystem]
+"~/.fx" = "deny"
+"~/.fx-lark" = "deny"
+# "/export/home/.agents" = "deny"
+"~/.ssh" = "read"
+"~/.ssh/config" = "read"
+"~/.ssh/known_hosts" = "read"
+"~/.ssh/known_hosts2" = "read"
+"~/.ssh/id_*" = "deny"
+"~/.ssh/*.pem" = "deny"
+"~/.ssh/*.key" = "deny"
+"~/.ssh/*_rsa" = "deny"
+"~/.ssh/*_dsa" = "deny"
+"~/.ssh/*_ecdsa" = "deny"
+"~/.ssh/*_ed25519" = "deny"
+"~/.gnupg" = "deny"
+"~/.gnupg/S.gpg-agent.ssh" = "read"
+"~/.zsh*" = "deny"
+# Keep ~/.config readable so command-line tools can traverse their own
+# configuration directories. Sensitive credential stores and common secret
+# filenames are denied explicitly below.
+"~/.config" = "read"
+
+# gh needs its general settings. This file should not contain an auth token.
+"~/.config/gh/config.yml" = "read"
+
+# gh also needs hosts.yml. Its oauth_token values are replaced with temporary
+# placeholders by the credentials policy below before a command can read it.
+"~/.config/gh/hosts.yml" = "read"
+
+# Credential-bearing application stores. Keep these narrower than ~/.config
+# so ordinary application settings remain available to sandboxed tools.
+"~/.config/gcloud" = "deny"
+"~/.config/glab-cli" = "deny"
+"~/.config/hub" = "deny"
+"~/.config/op" = "deny"
+"~/.config/rclone" = "deny"
+"~/.config/sops" = "deny"
+"~/.config/age" = "deny"
+"~/.config/pypoetry/auth.toml" = "deny"
+"~/.config/pip/pip.conf" = "deny"
+"~/.config/containers/auth.json" = "deny"
+"~/.config/helm/registry/config.json" = "deny"
+"~/.config/environment.d" = "deny"
+"~/.config/systemd/user-environment-generators" = "deny"
+"~/.config/systemd/user.conf.d" = "deny"
+"~/.config/fish/fish_history" = "deny"
+"~/.config/pulse/cookie" = "deny"
+"~/.config/keyring" = "deny"
+"~/.config/keepassxc" = "deny"
+"~/.config/Bitwarden" = "deny"
+"~/.config/1Password" = "deny"
+"~/.config/syncthing" = "deny"
+"~/.config/chromium" = "deny"
+"~/.config/google-chrome" = "deny"
+"~/.config/BraveSoftware" = "deny"
+"~/.config/microsoft-edge" = "deny"
+"~/.config/Slack" = "deny"
+"~/.config/discord" = "deny"
+
+# Filename-based defense in depth for credential files belonging to other
+# applications. gh/hosts.yml is intentionally handled by credential masking
+# instead of these globs so gh can authenticate without exposing its token.
+"~/.config/**/*token*" = "deny"
+"~/.config/**/*secret*" = "deny"
+"~/.config/**/*credential*" = "deny"
+"~/.config/**/*password*" = "deny"
+"~/.config/**/*cookie*" = "deny"
+"~/.config/**/auth.json" = "deny"
+"~/.config/**/*history*" = "deny"
+"~/.config/**/*.pem" = "deny"
+"~/.config/**/*.key" = "deny"
+"~/.config/**/id_*" = "deny"
+"~/.dcp" = "deny"
+"~/.cms" = "deny"
+"~/.lark-cli" = "deny"
+# "/export/home/**/.git*" = "deny"
+"~/.rpi" = "deny"
+"~/.pi" = "deny"
+"~/**/.bash*" = "deny"
+"~/.authinfo" = "deny"
+"~/.authinfo.gpg" = "deny"
+"~/.profile" = "deny"
+
+# Cloud, database, and package-manager credentials outside ~/.config.
+"~/.aws" = "deny"
+"~/.docker" = "deny"
+"~/.kube" = "deny"
+"~/.azure" = "deny"
+"~/.terraform.d" = "deny"
+"~/.netrc" = "deny"
+"~/.npmrc" = "deny"
+"~/.pypirc" = "deny"
+"~/.git-credentials" = "deny"
+
+# Interactive command and database histories found on this host.
+"~/.bash_history" = "deny"
+"~/.zsh_history" = "deny"
+"~/.mysql_history" = "deny"
+"~/.python_history" = "deny"
+"~/.rediscli_history" = "deny"
+"~/.tramp_history" = "deny"
+"~/.dbshell" = "deny"
+"~/.lesshst" = "deny"
+"~/.viminfo" = "deny"
+"~/.mongodb" = "deny"
+
+# Agent and chat session stores can contain prompts, tool output, service
+# addresses, and credentials pasted during troubleshooting.
+"~/.cc-connect/config.toml" = "deny"
+"~/.cc-connect/sessions" = "deny"
+"~/.cc-connect/dir_history.json" = "deny"
+"~/.local/share/goose/sessions" = "deny"
+"~/.local/state/goose" = "deny"
+"~/.local/share/opencode/opencode.db" = "deny"
+"~/.local/share/opencode/opencode.db-shm" = "deny"
+"~/.local/share/opencode/opencode.db-wal" = "deny"
+"~/.local/share/opencode/tool-output" = "deny"
+"~/.local/share/opencode/log" = "deny"
+"~/.local/state/opencode/prompt-history.jsonl" = "deny"
+
+# Local login stores and device identity found during the path-only scan.
+"~/.local/share/lark-cli" = "deny"
+"~/.local/share/herdr-logins" = "deny"
+"~/.local/state/herdr-core" = "deny"
+"~/.herdr-mobile/keepers" = "deny"
+"~/.local/state/gh/device-id" = "deny"
+
+# Editor backups and terminal/session snapshots may preserve secrets from files
+# or commands even after the originals are protected.
+"~/.cache/emacs/backup_files" = "deny"
+"~/.cache/emacs/history" = "deny"
+"~/.cache/emacs/recentf" = "deny"
+"~/.local/share/tmux/resurrect" = "deny"
+"~/.npm/_logs" = "deny"
+"~/.cache/gh" = "deny"
+
+# Codex history and state databases are private, while config.toml and installed
+# skills remain readable so Codex can start and follow its configuration.
+"~/.codex/history.jsonl" = "deny"
+"~/.codex/session_index.jsonl" = "deny"
+"~/.codex/.aws" = "deny"
+"~/.codex/sessions" = "deny"
+"~/.codex/shell_snapshots" = "deny"
+"~/.codex/log" = "deny"
+"~/.codex/app-server-control" = "deny"
+"~/.codex/app-server-daemon" = "deny"
+"~/.codex/config.toml.before-*" = "deny"
+"~/.codex/goals_*.sqlite*" = "deny"
+"~/.codex/queue_*.sqlite*" = "deny"
+"~/.codex/thread_history_1.sqlite*" = "deny"
+"~/.codex/logs_*.sqlite*" = "deny"
+"~/.codex/memories_*.sqlite*" = "deny"
+"~/.codex/state_*.sqlite*" = "deny"
+"~/.codex/turn_metadata_*.sqlite*" = "deny"
+# "/export/home/vmacs" = "deny"
+# "/export/home/.emacs.d" = "deny"
+# "/export/vmacs" = "deny"
+"/export/ebook" = "deny"
+"~/Documents/" = "deny"
+"~/Downloads/" = "deny"
+# Limit expansion work for unreadable glob patterns.
+glob_scan_max_depth = 64
+
+[permissions.codex-restricted.network]
+# Enable managed network access for this profile.
+enabled = true
+
+# Allow normal HTTP methods. The domain allowlist below still limits targets.
+mode = "full"
+
+# Permit explicitly allowlisted internal hostnames that resolve to private IPs.
+allow_local_binding = true
+
+[permissions.codex-restricted.network.domains]
+# GitHub web and repository operations.
+"github.com" = "allow"
+
+# GitHub REST and GraphQL APIs.
+"api.github.com" = "allow"
+"gitlab-search-int.igetget.dc" = "allow"
+"10.170.16.16" = "allow"
+
+# Release asset uploads.
+"uploads.github.com" = "allow"
+
+# Release assets, archives, and redirected object downloads.
+"objects.githubusercontent.com" = "allow"
+
+[permissions.codex-restricted.network.unix_sockets]
+# Allow SSH authentication through the user's agent without exposing private keys.
+"/Users/jixiuf/.gnupg/S.gpg-agent.ssh" = "allow"
+"/export/home/.gnupg/S.gpg-agent.ssh" = "allow"
+
+[permissions.codex-restricted-linux.credentials]
+# Present a masked copy of each configured credential file to every sandboxed
+# command, including gh, cat, sed, and shells.
+mask_files = true
+
+# Capture only oauth_token values from hosts.yml. The real values may be
+# restored only for HTTPS requests to api.github.com. Keep this inline table
+# on one line for broad TOML parser compatibility.
+files = [
+  { path = "/export/home/.config/gh/hosts.yml", extract = '''(?m)^[ \t]+oauth_token:[ \t]*["']?([^"' \t\r\n#]+)["']?[ \t]*$''', url_prefixes = ["https://api.github.com/"] }
+]
+
+[permissions.codex-restricted-macos.credentials]
+# Same policy for the macOS host. Credential file paths must be absolute, so
+# this host needs a separate child profile rather than a portable ~/ path.
+mask_files = true
+files = [
+  { path = "/Users/jixiuf/.config/gh/hosts.yml", extract = '''(?m)^[ \t]+oauth_token:[ \t]*["']?([^"' \t\r\n#]+)["']?[ \t]*$''', url_prefixes = ["https://api.github.com/"] }
+]
+
+[projects."/export/home"]
+trust_level = "trusted"
+
+[projects."/export/home/repos/fx"]
+trust_level = "trusted"
+
+[projects."/export/home/repos/fx-lark"]
+trust_level = "trusted"
+
+[projects."/export/home/repos/cc-connect"]
+trust_level = "trusted"
+
+
+[projects."/Users/jixiuf"]
+trust_level = "trusted"
+
+[projects."/Users/jixiuf/repos/codex"]
+trust_level = "trusted"
+
+[projects."/Users/jixiuf/repos/cc-connect"]
+trust_level = "trusted"
+
+[projects."/Users/jixiuf/vmacs/config/emacs/elpa/helixel"]
+trust_level = "trusted"
+
+
+[model_providers.deepseek]
+name = "DeepSeek"
+base_url = "https://api.deepseek.com"
+wire_api = "responses"
+auth.command = "/usr/local/bin/authinfo-token"
+auth.args = ["deepseek.com"]
+auth.timeout_ms = 10000
+auth.refresh_interval_ms = 300000
+
+[model_providers.zai]
+name = "Z.ai"
+base_url = "https://api.z.ai/api/v1"
+wire_api = "responses"
+auth.command = "/usr/local/bin/authinfo-token"
+auth.args = ["z.ai"]
+auth.timeout_ms = 10000
+auth.refresh_interval_ms = 300000
+
+[model_providers.dedao]
+name = "Dedao"
+base_url = "https://llm.dedao.cn/v1"
+wire_api = "responses"
+auth.command = "/usr/local/bin/authinfo-token"
+auth.args = ["llm.dedao.cn"]
+auth.timeout_ms = 10000
+auth.refresh_interval_ms = 300000
+
+[tui]
+screen_reader_detection_done = true
+fullscreen_transcript = false
+pet = "disabled"
+status_line_use_colors = true
+status_line = ["model-with-reasoning", "current-dir", "thread-name",   "hostname", "git-branch", "context-used", "context-window-size", "provider", "task-progress"]
+show_tooltips = false
+
+
