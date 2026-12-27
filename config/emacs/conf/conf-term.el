@@ -38,6 +38,8 @@ leading \"…\" is prepended, so the most specific segment survives."
       (if (<= total width)
           str
         (concat ell (truncate-string-to-width str total (- total room)))))))
+  (setq herdrel-group-label "herdr.space"
+        herdrel-name-label "herdr.tab")
 
 (when (require 'herdrel nil t)
   (setopt herdrel-machine-tramp-alist
