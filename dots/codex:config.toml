@@ -602,9 +602,9 @@ extends = ":workspace"
 # cannot apply ("Can't bind mount tmpfile ... No such file or directory").
 # Reading the needed files individually leaves keys and sockets unmounted.
 # "~/.ssh" = "read"
-"~/.ssh/config" = "read"
-"~/.ssh/known_hosts" = "read"
-"~/.ssh/known_hosts2" = "read"
+# "~/.ssh/config" = "read"
+# "~/.ssh/known_hosts" = "read"
+# "~/.ssh/known_hosts2" = "read"
 # Glob denies under the symlinked ~/.ssh cannot work reliably: a glob match
 # whose logical path is not mounted gets a bwrap tmpfile mount on a missing
 # sandbox destination ("Can't bind mount tmpfile ... No such file or
@@ -612,6 +612,8 @@ extends = ":workspace"
 # invisible anyway; deny the concrete key files by their physical path so they
 # are also masked when the dots workspace is mounted.
 # "~/.ssh/id_*" = "deny"
+"~/vmacs/dots/ssh/know_hosts" = "deny"
+"~/vmacs/dots/ssh/config" = "deny"
 "~/vmacs/dots/ssh/id_rsa" = "deny"
 "~/vmacs/dots/ssh/id_rsa.gpg" = "deny"
 # "~/.ssh/*.pem" = "deny"
