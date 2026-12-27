@@ -675,7 +675,7 @@ extends = ":workspace"
 "~/.config/**/id_*" = "deny"
 "~/.dcp" = "deny"
 "~/.cms" = "deny"
-"~/.lark-cli" = "read"
+"~/.lark-cli" = "write"
 "~/.rpi" = "deny"
 # ~/.pi is a dotfiles symlink (dots/pi). bwrap cannot mount a deny mask on a
 # symlink destination, so deny the physical target.
@@ -734,7 +734,7 @@ extends = ":workspace"
 "~/.local/state/opencode/prompt-history.jsonl" = "deny"
 
 # Local login stores and device identity found during the path-only scan.
-# "~/.local/share/lark-cli" = "read"
+"~/.local/share/lark-cli" = "write"
 "~/.local/share/herdr-logins" = "deny"
 "~/.local/state/herdr-core" = "deny"
 "~/.herdr-mobile/keepers" = "deny"
