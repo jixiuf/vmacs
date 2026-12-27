@@ -592,6 +592,7 @@ extends = ":workspace"
 # extends = "codex-restricted"
 
 [permissions.codex-restricted.filesystem]
+":workspace_roots" = { ".git" = "write" }
 "~/repos/" = "write"
 "~/go/" = "write"
 "~/.fx" = "deny"
@@ -612,8 +613,8 @@ extends = ":workspace"
 # invisible anyway; deny the concrete key files by their physical path so they
 # are also masked when the dots workspace is mounted.
 # "~/.ssh/id_*" = "deny"
-"~/vmacs/dots/ssh/know_hosts" = "deny"
-"~/vmacs/dots/ssh/config" = "deny"
+"~/vmacs/dots/ssh/know_hosts" = "read"
+"~/vmacs/dots/ssh/config" = "read"
 "~/vmacs/dots/ssh/id_rsa" = "deny"
 "~/vmacs/dots/ssh/id_rsa.gpg" = "deny"
 # "~/.ssh/*.pem" = "deny"
@@ -791,7 +792,7 @@ mode = "full"
 
 # Permit explicitly allowlisted internal hostnames that resolve to private IPs.
 allow_local_binding = true
-
+dangerously_allow_all_unix_sockets = true
 [permissions.codex-restricted.network.domains]
 "*"= "allow"
 # GitHub web and repository operations.
@@ -801,7 +802,9 @@ allow_local_binding = true
 # Allow SSH authentication through the user's agent without exposing private keys.
 "/run/user/1000/gnupg/S.gpg-agent.ssh" = "allow"
 "/run/user/1000/gnupg/S.gpg-agent.extra" = "allow"
-
+"/run/user/1000/herdr-core/default.sock" = "allow"
+"/run/user/1000/bus" = "allow"
+# "/run/user/**" = "allow"
 
 
 
@@ -995,6 +998,7 @@ enabled = false
 ################################################################################
 
 [features]
+hooks = true
 
 # Leave this table empty to accept defaults. Set explicit booleans to opt in/out.
 
@@ -1532,6 +1536,12 @@ trust_level = "trusted"
 [projects."/Users/jixiuf/vmacs"]
 trust_level = "trusted"
 
+[projects."/Users/jixiuf/vmacs/config/emacs/elpa/herdrel"]
+trust_level = "trusted"
+
+[projects."/Users/jixiuf/repos/whip"]
+trust_level = "trusted"
+
 
 # Mark specific worktrees as trusted or untrusted.
 
@@ -1626,3 +1636,8 @@ metrics_exporter = "statsig"
 # Legacy fallback when features.prefer_mxc is enabled. Explicit mxc selection does not fall back.
 
 sandbox = "elevated"
+
+[hooks.state]
+
+[hooks.state."/Users/jixiuf/.codex/hooks.json:session_start:0:0"]
+trusted_hash = "sha256:98dba4740579dc2bbb21794fbe10d561f7101f18cd75707f90cfd087e35f9307"
