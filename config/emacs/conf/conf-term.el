@@ -54,7 +54,7 @@ leading \"…\" is prepended, so the most specific segment survives."
           (cwd    30 30 ,(my-herdrel-tail 30))))
 
   (setopt herdrel-vt-osc52-agents '("goose" "fx" "codex"))
-  (setq herdrel-agent-command  "codex")
+  (setq herdrel-agent-command  '("codex" "--no-daemon"))
   (setq herdrel-auto-reconnect t)
   (setq herdrel-rpc-log-size 0)
   (setq herdrel-kill-buffer-on-exit t)

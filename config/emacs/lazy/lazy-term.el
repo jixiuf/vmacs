@@ -46,19 +46,23 @@ Used when `lazy-term-show-agents' - or its toggle with a prefix argument -
 has to start an agent.  Nil takes `vmacs-herdrel-agent-command' from
 `conf-term', and that nil in turn `herdrel-agent-command'.  The command is
 never asked for: a new agent is started with what the configuration says."
-  :type '(choice (const :tag "Use conf-term's value" nil) string)
+  :type '(choice (const :tag "Use conf-term's value" nil)
+                 (string :tag "Shell command line")
+                 (repeat :tag "Program and arguments" string))
   :group 'lazy-term)
 
 (defun lazy-term--agent-command ()
   "Return the command a new project agent starts with, or nil.
 `lazy-term-agent-command' wins, then the `vmacs-herdrel-agent-command'
 that `conf-term' defines, so both settings keep working."
-  (or (and (stringp lazy-term-agent-command)
-           (not (string-empty-p lazy-term-agent-command))
+  (or (and (or (herdrel--nonempty lazy-term-agent-command)
+               (and (consp lazy-term-agent-command)
+                    (seq-every-p #'stringp lazy-term-agent-command)))
            lazy-term-agent-command)
       (and (boundp 'vmacs-herdrel-agent-command)
-           (stringp vmacs-herdrel-agent-command)
-           (not (string-empty-p vmacs-herdrel-agent-command))
+           (or (herdrel--nonempty vmacs-herdrel-agent-command)
+               (and (consp vmacs-herdrel-agent-command)
+                    (seq-every-p #'stringp vmacs-herdrel-agent-command)))
            vmacs-herdrel-agent-command)))
 
 ;;; Which terminals belong to which app
@@ -317,11 +321,11 @@ project root and joins the project's group.  Returns its buffer."
             :line nil))
     (let* ((machine (lazy-term--machine))
            ;; (root (lazy-term--project-root))
-           (command (or (lazy-term--agent-command)
-                        (and (boundp 'herdrel-agent-command)
-                             (stringp herdrel-agent-command)
-                             herdrel-agent-command)
-                        "")))
+           (command (herdrel--agent-command-line
+                     (or (lazy-term--agent-command)
+                         (and (boundp 'herdrel-agent-command)
+                              herdrel-agent-command)
+                         ""))))
       (cdr (herdrel-run-dwim
             :machine machine
             ;; A remote directory has no local `project.el' project: start

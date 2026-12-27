@@ -342,10 +342,9 @@ command instead."
       (herdrel--dwim-open-draft result draft)
       result))
    (t
-    (let ((agent-line (or (and (boundp 'herdrel-agent-command)
-                               (stringp herdrel-agent-command)
-                               herdrel-agent-command)
-                          "")))
+    (let ((agent-line (if (boundp 'herdrel-agent-command)
+                          (herdrel--agent-command-line herdrel-agent-command)
+                        "")))
       (if current-prefix-arg
           (apply #'herdrel-run-dwim
                  (append (herdrel--read-cwd-args)
