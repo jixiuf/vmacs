@@ -787,25 +787,9 @@ mode = "full"
 allow_local_binding = true
 
 [permissions.codex-restricted.network.domains]
+"*"= "allow"
 # GitHub web and repository operations.
-"github.com" = "allow"
-
-# GitHub REST and GraphQL APIs.
-"api.github.com" = "allow"
-"account.feishu.com" = "allow"
-"127.0.0.1" = "allow"
-"ledgers.int.igetget.com"= "allow"
-"*.igetget.com"= "allow"
-"*.luojilab.dc"= "allow"
-
-"gitlab-search-int.igetget.dc" = "allow"
-"10.170.16.16" = "allow"
-
-# Release asset uploads.
-"uploads.github.com" = "allow"
-
-# Release assets, archives, and redirected object downloads.
-"objects.githubusercontent.com" = "allow"
+# "github.com" = "allow"
 
 [permissions.codex-restricted.network.unix_sockets]
 # Allow SSH authentication through the user's agent without exposing private keys.
