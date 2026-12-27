@@ -1640,4 +1640,4 @@ sandbox = "elevated"
 [hooks.state]
 
 [hooks.state."/Users/jixiuf/.codex/hooks.json:session_start:0:0"]
-trusted_hash = "sha256:70e6c0d9368d00cf3028f82bf163bbb8017c4108fdd77c9627e63edcc29ffc49"
+trusted_hash = "sha256:80d409702e265df022cc42250ab0d1923660338490f1110618a6253e9b2fa3f3"
