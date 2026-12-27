@@ -675,7 +675,7 @@ extends = ":workspace"
 "~/.config/**/id_*" = "deny"
 "~/.dcp" = "deny"
 "~/.cms" = "deny"
-"~/.lark-cli" = "deny"
+"~/.lark-cli" = "read"
 "~/.rpi" = "deny"
 # ~/.pi is a dotfiles symlink (dots/pi). bwrap cannot mount a deny mask on a
 # symlink destination, so deny the physical target.
@@ -734,7 +734,7 @@ extends = ":workspace"
 "~/.local/state/opencode/prompt-history.jsonl" = "deny"
 
 # Local login stores and device identity found during the path-only scan.
-"~/.local/share/lark-cli" = "deny"
+# "~/.local/share/lark-cli" = "read"
 "~/.local/share/herdr-logins" = "deny"
 "~/.local/state/herdr-core" = "deny"
 "~/.herdr-mobile/keepers" = "deny"
@@ -831,7 +831,7 @@ screen_reader_detection_done = true
 fullscreen_transcript = false
 pet = "disabled"
 status_line_use_colors = true
-status_line = ["model-with-reasoning", "current-dir", "thread-name",   "hostname", "git-branch", "context-used", "context-window-size", "provider", "task-progress"]
+status_line = ["provider","model-with-reasoning", "hostname","current-dir","git-branch", "thread-name",     "context-used", "context-window-size",  "task-progress"]
 
 # Disable burst-paste detection. Default: false.
 
@@ -843,15 +843,15 @@ disable_paste_burst = false
 
 # Examples: false | ["agent-turn-complete", "approval-requested"]
 
-notifications = false
+notifications = true
 
 # Notification mechanism for terminal alerts: auto | osc9 | bel. Default: "auto"
 
-# notification_method = "auto"
+notification_method = "auto"
 
 # When notifications fire: unfocused (default) | always
 
-# notification_condition = "unfocused"
+notification_condition = "unfocused"
 
 # Enables welcome/status/spinner animations. Default: true
 
