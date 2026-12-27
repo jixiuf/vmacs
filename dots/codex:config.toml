@@ -621,7 +621,8 @@ extends = ":workspace"
 # "~/.ssh/*_ecdsa" = "deny"
 # "~/.ssh/*_ed25519" = "deny"
 "~/.gnupg" = "deny"
-"~/.gnupg/S.gpg-agent.ssh" = "read"
+"/run/user/1000/gnupg/S.gpg-agent.ssh" = "read"
+"/run/user/1000/gnupg/S.gpg-agent.extra" = "read"
 # Home-rooted globs make codex walk all of $HOME; any unreadable real dir
 # (e.g. root-owned ~/.cache/debuginfod_client) then fails sandbox startup with
 # "failed to enumerate unreadable glob paths". Deny the concrete files instead.
@@ -723,7 +724,7 @@ extends = ":workspace"
 
 # Agent and chat session stores can contain prompts, tool output, service
 # addresses, and credentials pasted during troubleshooting.
-"~/.cc-connect/config.toml" = "deny"
+"~/.cc-connect/config.toml" = "read"
 "~/.cc-connect/sessions" = "deny"
 "~/.cc-connect/dir_history.json" = "deny"
 "~/.local/share/goose/sessions" = "deny"
@@ -750,6 +751,7 @@ extends = ":workspace"
 "~/.local/share/tmux/resurrect" = "deny"
 "~/.npm/_logs" = "deny"
 "~/.cache/gh" = "deny"
+"~/.cache/go-build/" = "write"
 
 # Codex history and state databases are private, while config.toml and installed
 # skills remain readable so Codex can start and follow its configuration.
@@ -795,7 +797,10 @@ allow_local_binding = true
 
 [permissions.codex-restricted.network.unix_sockets]
 # Allow SSH authentication through the user's agent without exposing private keys.
-"/Users/jixiuf/.gnupg/S.gpg-agent.ssh" = "allow"
+"/run/user/1000/gnupg/S.gpg-agent.ssh" = "allow"
+"/run/user/1000/gnupg/S.gpg-agent.extra" = "allow"
+
+
 
 
 [permissions.codex-restricted.credentials]
