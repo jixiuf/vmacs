@@ -38,8 +38,16 @@ leading \"…\" is prepended, so the most specific segment survives."
       (if (<= total width)
           str
         (concat ell (truncate-string-to-width str total (- total room)))))))
-  (setq herdrel-group-label "herdr.space"
-        herdrel-name-label "herdr.tab")
+
+(defun my-mobile-labels (_action _address labels)
+  (when-let* ((group (plist-get labels :herdrel.group)))
+    (setq labels (plist-put labels :herdr.space group)))
+  (when-let* ((name (plist-get labels :herdrel.name)))
+    (setq labels (plist-put labels :herdr.tab name)))
+  ;; (setq labels (plist-put labels :where "space / 1"))
+  labels)
+
+(setq herdrel-label-filter-function #'my-mobile-labels)
 
 (when (require 'herdrel nil t)
   (setopt herdrel-machine-tramp-alist
