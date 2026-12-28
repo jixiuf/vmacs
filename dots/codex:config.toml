@@ -594,6 +594,7 @@ extends = ":workspace"
 [permissions.codex-restricted.filesystem]
 ":workspace_roots" = { ".git" = "write" }
 "~/repos/" = "write"
+"~/vmacs/config/emacs/" = "write"
 "~/go/" = "write"
 "~/.fx" = "deny"
 "~/.fx-lark" = "deny"
@@ -1120,6 +1121,14 @@ network_proxy = true # required to enforce permission-profile domain rules
 
 [mcp_servers]
 
+[mcp_servers.arco]
+command = "/usr/local/bin/arco"
+args = ["mcp", "serve"]
+
+[mcp_servers.chrome-devtools]
+command = "npx"
+args = ["-y", "chrome-devtools-mcp@latest", "--browserUrl", "http://[::1]:9222"]
+
 # --- Example: STDIO transport ---
 
 # [mcp_servers.docs]
@@ -1540,6 +1549,15 @@ trust_level = "trusted"
 trust_level = "trusted"
 
 [projects."/Users/jixiuf/repos/whip"]
+trust_level = "trusted"
+
+[projects."/Users/jixiuf/repos/herdr-mobile"]
+trust_level = "trusted"
+
+[projects."/Users/jixiuf/vmacs/config/emacs/elpa/ghostel"]
+trust_level = "trusted"
+
+[projects."/Users/jixiuf/repos/arco"]
 trust_level = "trusted"
 
 
