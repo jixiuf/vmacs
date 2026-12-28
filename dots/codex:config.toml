@@ -1121,13 +1121,12 @@ network_proxy = true # required to enforce permission-profile domain rules
 
 [mcp_servers]
 
-[mcp_servers.arco]
-command = "/usr/local/bin/arco"
-args = ["mcp", "serve"]
-
 [mcp_servers.chrome-devtools]
 command = "npx"
 args = ["-y", "chrome-devtools-mcp@latest", "--browserUrl", "http://[::1]:9222"]
+
+[mcp_servers.chrome-devtools.tools.new_page]
+approval_mode = "approve"
 
 # --- Example: STDIO transport ---
 
@@ -1558,6 +1557,12 @@ trust_level = "trusted"
 trust_level = "trusted"
 
 [projects."/Users/jixiuf/repos/arco"]
+trust_level = "trusted"
+
+[projects."/Users/jixiuf/repos/liberime"]
+trust_level = "trusted"
+
+[projects."/Users/jixiuf/repos/herdr-core"]
 trust_level = "trusted"
 
 
