@@ -455,7 +455,12 @@ ignore_default_excludes = false
 
 # Explicit key/value overrides. Include filters can still remove them. Default: {}
 
-set = {}
+# Linux sandbox currently remaps trusted SSH config ownership to nobody:nobody,
+# so OpenSSH rejects /etc/ssh/ssh_config.d before it reaches the network.
+# This wrapper also consumes the per-command managed ALL_PROXY SOCKS5 endpoint.
+# Remove GIT_SSH and ~/bin/codex-git-ssh after openai/codex#9286 is fixed
+# in the installed Codex version and plain Git-over-SSH passes in a fresh sandbox.
+set = { GIT_SSH = "/Users/jixiuf/bin/codex-git-ssh" }
 
 # Experimental: run via user shell profile. Default: false
 
@@ -594,7 +599,9 @@ extends = ":workspace"
 [permissions.codex-restricted.filesystem]
 ":workspace_roots" = { ".git" = "write" }
 "~/repos/" = "write"
+"~/vmacs/config/emacs/conf/conf-private.el.gpg" = "deny"
 "~/vmacs/config/emacs/" = "write"
+"~/vmacs/dots/" = "write"
 "~/go/" = "write"
 "~/.fx" = "deny"
 "~/.fx-lark" = "deny"
@@ -688,6 +695,8 @@ extends = ":workspace"
 # symlink destination, so deny the physical target.
 # "~/.pi" = "deny"
 "~/vmacs/dots/pi" = "deny"
+"~/vmacs/dots/pam-gnupg" = "deny"
+"~/vmacs/dots/password-store" = "deny"
 # Home-rooted globs make codex walk all of $HOME; any unreadable real dir
 # (e.g. root-owned ~/.cache/debuginfod_client) then fails sandbox startup with
 # "failed to enumerate unreadable glob paths". Deny the concrete files instead.
@@ -790,6 +799,18 @@ enabled = true
 
 # Allow normal HTTP methods. The domain allowlist below still limits targets.
 mode = "full"
+
+# Managed-network commands run in an isolated Linux network namespace.
+# enable_socks5 starts the policy-enforcing Codex SOCKS5 endpoint exported as
+# a per-command ALL_PROXY URL. transparent_tcp captures native TCP clients
+# (notably OpenSSH) that ignore ALL_PROXY and routes them through that endpoint.
+# Keep both while this profile uses managed network isolation and native TCP
+# clients must reach network destinations. Remove both only when managed network
+# proxying is disabled for this profile, or the installed Codex routes those
+# clients automatically without these settings; first verify plain SSH and other
+# non-proxy-aware TCP clients in a fresh restricted sandbox.
+enable_socks5 = true
+transparent_tcp = true
 
 # Permit explicitly allowlisted internal hostnames that resolve to private IPs.
 allow_local_binding = true
@@ -1559,14 +1580,13 @@ trust_level = "trusted"
 [projects."/Users/jixiuf/vmacs/config/emacs/elpa/ghostel"]
 trust_level = "trusted"
 
+[projects."/Users/jixiuf/repos/arco"]
+trust_level = "trusted"
 
 [projects."/Users/jixiuf/repos/liberime"]
 trust_level = "trusted"
 
 [projects."/Users/jixiuf/repos/herdr-core"]
-trust_level = "trusted"
-
-[projects."/Users/jixiuf/code/lucky"]
 trust_level = "trusted"
 
 
