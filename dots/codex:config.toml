@@ -1590,6 +1590,9 @@ trust_level = "trusted"
 [projects."/Users/jixiuf/repos/herdr-core"]
 trust_level = "trusted"
 
+[projects."/Users/jixiuf/vmacs/config/emacs/elpa/tramp-rpc"]
+trust_level = "trusted"
+
 
 # Mark specific worktrees as trusted or untrusted.
 
