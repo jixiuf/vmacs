@@ -874,6 +874,9 @@ animations = true
 
 show_tooltips = false
 
+[tui.keymap.global]
+open_external_editor = "alt-e"
+
 [tui.model_availability_nux]
 "gpt-6.1-sol" = 2
 
@@ -1556,13 +1559,14 @@ trust_level = "trusted"
 [projects."/Users/jixiuf/vmacs/config/emacs/elpa/ghostel"]
 trust_level = "trusted"
 
-[projects."/Users/jixiuf/repos/arco"]
-trust_level = "trusted"
 
 [projects."/Users/jixiuf/repos/liberime"]
 trust_level = "trusted"
 
 [projects."/Users/jixiuf/repos/herdr-core"]
+trust_level = "trusted"
+
+[projects."/Users/jixiuf/code/lucky"]
 trust_level = "trusted"
 
 
