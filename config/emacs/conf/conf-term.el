@@ -18,6 +18,7 @@
   (define-key  ghostel-mode-map (kbd "C-s-v") #'ghostel-yank)
   (define-key  ghostel-mode-map (kbd "C-c C-f") #'ghostel-char-mode)
   (define-key  ghostel-mode-map (kbd "<f17>") #'ghostel-send-esc)
+  (define-key  ghostel-mode-map (kbd "<Launch8>") #'ghostel-send-esc)
   (with-eval-after-load 'herdrel
     (helixel-define-key 'insert (kbd "C-t") herdrel-command-map 'ghostel-mode)
     (helixel-define-key 'normal (kbd "C-t") herdrel-command-map 'ghostel-mode))

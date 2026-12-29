@@ -6,6 +6,7 @@
 ;; 比如ghostel 下正常esc 需要切换normal/insert, 而f17 就可以直接send esc to pty 不管state 如何
 ;; 目前暂规则caps 发f17
 (global-set-key (kbd "<f17>") #'keyboard-quit)
+(global-set-key (kbd "<Launch8>") #'keyboard-quit); f17 on linux
 ;; tmux 下用esc 有延迟，xremap 将esc 映射为f19 此处将其映射回来
 (define-key key-translation-map (kbd "<f19>") (kbd "<escape>"))
 

@@ -31,12 +31,12 @@ keymap:
       C-x: [C-x, { escape_next_key: true }]
       # C-c: [C-c, { escape_next_key: true }]
       
-- name: Not Emacs
-  application:
-    not: emacs
-  remap:
+  - name: Not Emacs
+    application:
+      not: emacs
+    remap:
   # caps -> f17 , emacs 内处理f17 ,其他app 暂定发escape
-    f17: escape
+      f17: esc
 # - name: space leader normal
 #   mode: [normal]
 #   application:
