@@ -68,7 +68,7 @@ modmap:
       capslock :
         held: [alt_l,super_l]
         free_hold: true
-        alone: f8 # Required
+        alone: f17 # Required
 #        alone_timeout_millis: 1000 # Optional
   - name: Not Emacs
     application:
@@ -196,7 +196,7 @@ keymap:
       M-v: M-v
       C-c: [C-c]
       C-x: C-x
-      Esc: f12
+      Esc: f19
       C-comma: C-comma
       C-dot: C-dot
   - name: terminal tmux dterm

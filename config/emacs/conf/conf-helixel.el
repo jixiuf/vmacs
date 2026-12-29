@@ -37,7 +37,6 @@
 (global-set-key (kbd "C-c ;") #'helixel-comment-toggle)
 (helixel-define-key 'normal (kbd "C-h") #'negative-argument)
 (helixel-define-key 'normal (kbd "RET") #'helixel-select-register)
-(helixel-define-key 'normal (kbd "<f8>") #'repeat)
 (helixel-define-key 'normal (kbd "C-2") #'helixel-begin-selection)
 (helixel-define-key 'normal "G" #'helixel-go-end-buffer)
 (helixel-define-key 'normal (kbd "C-r") #'helixel-jump-to-match)

@@ -1,4 +1,14 @@
 ;;; -*- lexical-binding: t; -*-
+
+;; f13~116 空
+;;f18: vmacs-toggle-input-method 切换输入法 karabiner/xremap send this
+;; f17: 后续规则 f17 也当esc 用， 是不会统一转成(kbd "<escape>"), 各map 独立映射成相应的key
+;; 比如ghostel 下正常esc 需要切换normal/insert, 而f17 就可以直接send esc to pty 不管state 如何
+;; 目前暂规则caps 发f17
+(global-set-key (kbd "<f17>") #'keyboard-quit)
+;; tmux 下用esc 有延迟，xremap 将esc 映射为f19 此处将其映射回来
+(define-key key-translation-map (kbd "<f19>") (kbd "<escape>"))
+
 (setq widen-automatically nil)         ;for goto-line
 
  ;; (when (file-directory-p "~/repos/ghostel/")
@@ -165,8 +175,6 @@
   ;; https://github.com/benjaminor/kkp for kitty keyboard protocol
   ;; 支持terminal下使用ctrl-;的协议， alacritty/kitty等支持
   (xterm-mouse-mode 1)
-  ;; tmux 下用esc 有延迟，xremap 将esc 映射为f12 
-  (define-key key-translation-map (kbd "<f12>") (kbd "<escape>"))
   (setq mouse-wheel-scroll-amount
         '(10 ((shift) . hscroll)
              ((meta) . nil)

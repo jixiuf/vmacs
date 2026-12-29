@@ -943,7 +943,7 @@
                                 "to_if_alone": [
                                     {
                                         "hold_down_milliseconds": 100,
-                                        "key_code": "caps_lock"
+                                        "key_code": "f17"
                                     }
                                 ],
                                 "type": "basic"

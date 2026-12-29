@@ -11,13 +11,11 @@
 (keymap-set ewm-mode-map "C-<tab>" (ewm-key :intercept))
 (keymap-set ewm-mode-map "C-s-d" (ewm-key :intercept))
 (keymap-set ewm-mode-map "C-M-s-d" (ewm-key :intercept))
-(keymap-set ewm-mode-map "<f11>" (ewm-key :intercept))
 (keymap-set ewm-mode-map "M-:" (ewm-key :intercept))
 
-;;xremap rename: space to [f18, { escape_next_key: true }]
+;;xremap rename: super_r to f18 to swith input method
 (keymap-set ewm-mode-map "<Launch9>" (ewm-key :intercept)) ;<Launch9>=f18
-(define-key key-translation-map (kbd "<Launch9>") (kbd "C-c")) ;<Launch9>=f18
-(keymap-set ewm-mode-map "<f19>" (ewm-key :intercept))
+;; (define-key key-translation-map (kbd "<Launch9>") (kbd "C-c")) ;<Launch9>=f18
 
 (define-keymap :keymap ewm-mode-map
   "<swipe-4-up>"     (ewm-key #'ewm-overview-open :fullscreen)  ; the overview on four fingers

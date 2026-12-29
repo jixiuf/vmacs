@@ -70,7 +70,9 @@ Only active in `prog-mode' derived buffers."
     (call-process "fcitx5-remote" nil nil nil "-s" "rime"))
    ((eq (or im ime) 'rime)
     (require 'rimel)
-    (helixel-insert)
+    (if (eq major-mode 'ghostel-mode)
+        (helixel-ghostel-insert)
+      (helixel-insert))
     (activate-input-method default-input-method))
    ((eq (or im ime) 'ibus)
     (call-process "ibus" nil nil nil "engine" "rime")))
@@ -103,17 +105,18 @@ Only active in `prog-mode' derived buffers."
   (if (string-equal (get-input-method-state) "rime")
       (switch-to-english-input-method)
     (switch-to-rime-input-method)
-    (helixel-insert)))
+    (if (eq major-mode 'ghostel-mode)
+        (helixel-ghostel-insert)
+      (helixel-insert))))
 
-(global-set-key (kbd "<f11>") #'vmacs-toggle-input-method)
 (global-set-key (kbd "<f18>") #'vmacs-toggle-input-method)
-(define-key isearch-mode-map (kbd  "<f11>") #'vmacs-toggle-input-method)
+(global-set-key (kbd "<Launch9>") #'vmacs-toggle-input-method) ;<Launch9>=f18 on linux
 (define-key isearch-mode-map (kbd  "<f18>") #'vmacs-toggle-input-method)
+(define-key isearch-mode-map (kbd  "<Launch9>") #'vmacs-toggle-input-method)
+
 (with-eval-after-load 'ghostel
-  (define-key ghostel-semi-char-mode-map (kbd "<f11>")   #'vmacs-toggle-input-method)
-  (define-key ghostel-char-mode-map (kbd "<f11>")   #'vmacs-toggle-input-method)
   (define-key ghostel-mode-map (kbd "<f18>")   #'vmacs-toggle-input-method)
-  (define-key ghostel-mode-map (kbd "<f11>")   #'vmacs-toggle-input-method))
+  (define-key ghostel-mode-map (kbd "<Launch9>")   #'vmacs-toggle-input-method))
 
 (provide 'conf-input-method)
 ;; Local Variables:
