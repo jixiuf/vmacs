@@ -811,6 +811,7 @@ mode = "full"
 # non-proxy-aware TCP clients in a fresh restricted sandbox.
 enable_socks5 = true
 transparent_tcp = true
+allow_upstream_proxy = true
 
 # Permit explicitly allowlisted internal hostnames that resolve to private IPs.
 allow_local_binding = true
