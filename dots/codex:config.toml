@@ -765,6 +765,7 @@ extends = ":workspace"
 "~/.npm/_logs" = "deny"
 "~/.cache/gh" = "deny"
 "~/.cache/go-build/" = "write"
+"~/Library/Caches/go-build/*" = "write"
 
 # Codex history and state databases are private, while config.toml and installed
 # skills remain readable so Codex can start and follow its configuration.
@@ -1591,6 +1592,8 @@ trust_level = "trusted"
 trust_level = "trusted"
 
 [projects."/Users/jixiuf/vmacs/config/emacs/elpa/tramp-rpc"]
+trust_level = "trusted"
+[projects."/Users/jixiuf/code/lucky"]
 trust_level = "trusted"
 
 
