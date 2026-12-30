@@ -602,6 +602,7 @@ extends = ":workspace"
 "~/vmacs/config/emacs/conf/conf-private.el.gpg" = "deny"
 "~/vmacs/config/emacs/" = "write"
 "~/vmacs/dots/" = "write"
+".nvm" = "write"
 "~/go/" = "write"
 "~/.fx" = "deny"
 "~/.fx-lark" = "deny"
@@ -1152,6 +1153,12 @@ command = "npx"
 args = ["-y", "chrome-devtools-mcp@latest", "--browserUrl", "http://[::1]:9222"]
 
 [mcp_servers.chrome-devtools.tools.new_page]
+approval_mode = "approve"
+
+[mcp_servers.chrome-devtools.tools.evaluate_script]
+approval_mode = "approve"
+
+[mcp_servers.chrome-devtools.tools.close_page]
 approval_mode = "approve"
 
 # --- Example: STDIO transport ---
