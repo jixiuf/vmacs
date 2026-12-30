@@ -1,8 +1,11 @@
 ;;; -*- lexical-binding: t -*-
 ;; 用sudo 打开当前编辑的文件或目录
 ;; (package-vc-install '(tramp-rpc :url "https://github.com/ArthurHeymans/emacs-tramp-rpc.git" :branch "master"))
-(when (require 'tramp-rpc nil t)
-  (setq tramp-default-method "rpc"))
+(if (require 'tramp-rpc nil t)
+    (setq tramp-default-method "rpc")
+  ;;Faster than the default scp
+  (setq tramp-default-method "ssh" ))
+
 (global-set-key (kbd "C-c fr") 'sudo-edit)
 ;; su: or /sudo: on remote hosts
 ;; You can also use this syntax to sudo/su to root (or of course any other use) on a remote host:

@@ -101,7 +101,6 @@
  tramp-shell-prompt-pattern (concat "\\(?:^\\|\r\\)" "[^]#@$%>\n]*#?[]#$@%>] *\\(\e\\[[0-9;]*[a-zA-Z-.] *\\)*")
  comint-prompt-regexp "^[^#$%\n]*[#$%] *"  ;默认 regex 相当于没定义，term-bol 无法正常中转到开头处
  shell-prompt-pattern "^[^#$%\n]*[#$%] *"  ;默认 regex 相当于没定义，term-bol 无法正常中转到开头处
- tramp-default-method "ssh" ;Faster than the default scp
  tramp-verbose 1
  find-function-C-source-directory "~/repos/emacs/src/"
  Man-notify-method 'bully
