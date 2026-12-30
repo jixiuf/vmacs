@@ -80,7 +80,8 @@
            liberime marginalia orderless package-lint pcre2el posframe rimel tramp-rpc verb vundo
            web-mode wgrep with-editor yasnippet))
  '(package-vc-selected-packages
-   '((herdrel :url "https://github.com/ChyuWei/herdrel.git")
+   '((tramp-rpc :url "https://github.com/ArthurHeymans/emacs-tramp-rpc.git" :branch "master")
+     (herdrel :url "https://github.com/ChyuWei/herdrel.git")
      (ghostel :url "https://github.com/dakra/ghostel.git" :branch "main")
      (flex-x :url "https://github.com/kn66/flex-x")
      (leadkey :url "https://github.com/jixiuf/emacs-leadkey.git" :branch "main")
