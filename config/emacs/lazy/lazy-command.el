@@ -4,6 +4,14 @@
 (declare-function org-end-of-line "org")
 (declare-function org-beginning-of-line "org")
 (declare-function org-kill-line "org")
+;;;###autoload
+(defun vmacs-dired-jump()
+  (interactive)
+  (let ((address (or (herdrel-terminal-at-point) (herdrel-current-terminal))))
+    (if address
+        (pcase-let ((`(,machine ,cwd ,dir) (herdrel--file-context address)))
+          (herdrel-find-file  address (or dir cwd default-directory)))
+      (call-interactively 'dired-jump))))
 
 ;;;###autoload
 (defun uid (&optional prompt)

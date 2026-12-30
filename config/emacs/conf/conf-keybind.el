@@ -149,8 +149,8 @@
 
 (global-set-key (kbd "C-x C-u") #'vundo)
 (keymap-global-set  "C-c l" 'ibuffer)
-(keymap-global-set "C-c j" 'dired-jump)
-(keymap-global-set  "C-c k" 'dired-jump)
+(keymap-global-set "C-c j" 'vmacs-dired-jump)
+(keymap-global-set  "C-c k" 'vmacs-dired-jump)
 (keymap-global-set  "C-c $" 'toggle-truncate-lines)
 (keymap-global-set  "C-c w l" #'git-link)
 (keymap-global-set "C-c w p" 'list-packages)
