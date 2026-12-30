@@ -57,8 +57,8 @@ leading \"…\" is prepended, so the most specific segment survives."
 
 (when (require 'herdrel nil t)
   (setopt herdrel-machine-tramp-alist
-          '(("apmprod" . "/ssh:apmprod:")
-            ("ljmacjxf"    . "/ssh:ljmacjxf:")))
+          `(("apmprod" . ,(concat "/" tramp-default-method ":apmprod:"))
+            ("ljmacjxf"    . ,(concat "/" tramp-default-method ":ljmacjxf:"))))
 
   (setq herdrel-agents-columns
         `((pin  1) status  program
