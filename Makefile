@@ -31,26 +31,9 @@ deploy:
 	fi
 	make -C ~/Documents/jianguo/jianguo/keepass/gpg-backup restore
 	gpg -d dots/notmuch-config.gpg > dots/notmuch-config 2>/dev/null
-	@-for file in dots/*; do \
-		link_name=$$(echo "$$file" | tr ':' '/'); \
-		name="$${link_name#"dots/"}";\
-		rm -rf ~/.$$name ;\
-		$(LINK_CMD) $(PWD)/$$file ~/.$$name ;\
-	done
-	@-for file in dotc/*; do \
-		name=$$(echo "$${file#"dotc/"}" | tr ':' '/') ;\
-		rm -rf ~/.$$name ;\
-		mkdir -p "$$(dirname ~/.$$name)" ;\
-		cp $(PWD)/$$file ~/.$$name ;\
-		chmod 600 ~/.$$name ;\
-	done
-	@-rm -f ~/.notmuch-config.gpg
-	@-for file in doth/*; do \
-		link_name=$$(echo "$$file" | tr ':' '/'); \
-		name="$${link_name#"doth/"}";\
-		rm -rf ~/.$$name ;\
-		$(LINK_CMD_HARD) $(PWD)/$$file ~/.$$name ;\
-	done
+	$(MAKE) -C dots deploy
+	$(MAKE) -C dotc deploy
+	$(MAKE) -C doth deploy
 
 	@-gpg -d ~/.ssh/id_rsa.gpg > ~/.ssh/id_rsa 2>/dev/null
 	@-gpg -d ~/.ssh/config.gpg > ~/.ssh/config 2>/dev/null
