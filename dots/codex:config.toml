@@ -765,7 +765,7 @@ extends = ":workspace"
 "~/.npm/_logs" = "deny"
 "~/.cache/gh" = "deny"
 "~/.cache/go-build/" = "write"
-"~/Library/Caches/go-build/*" = "write"
+"~/Library/Caches/go-build/" = "write"
 
 # Codex history and state databases are private, while config.toml and installed
 # skills remain readable so Codex can start and follow its configuration.
