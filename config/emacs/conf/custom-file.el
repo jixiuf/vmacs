@@ -74,11 +74,11 @@
  '(outline-minor-mode-cycle-filter 'bolp)
  '(outline-minor-mode-use-buttons 'in-margins)
  '(package-selected-packages
-   '(async avy beacon cape clipetty consult-dir  dape dired-filetype-face eglot-java embark
-           embark-consult evil-textobj-tree-sitter exec-path-from-shell flex-x ghostel
-           git-link go-translate golden-ratio-scroll-screen goto-chg gt helixel-mode herdrel
-           kdl-mode leadkey liberime marginalia orderless package-lint pcre2el posframe rimel
-           verb vundo web-mode wgrep with-editor yasnippet))
+   '(async avy beacon cape clipetty consult-dir dape dired-filetype-face eglot-java embark
+           embark-consult evil-textobj-tree-sitter exec-path-from-shell flex-x ghostel git-link
+           go-translate golden-ratio-scroll-screen goto-chg gt helixel-mode herdrel kdl-mode leadkey
+           liberime marginalia orderless package-lint pcre2el posframe rimel tramp-rpc verb vundo
+           web-mode wgrep with-editor yasnippet))
  '(package-vc-selected-packages
    '((herdrel :url "https://github.com/ChyuWei/herdrel.git")
      (ghostel :url "https://github.com/dakra/ghostel.git" :branch "main")
