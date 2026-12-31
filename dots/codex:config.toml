@@ -1602,6 +1602,15 @@ trust_level = "trusted"
 [projects."/Users/jixiuf/repos/snd_hda_macbookpro"]
 trust_level = "trusted"
 
+[projects."/Users/jixiuf/code/token"]
+trust_level = "trusted"
+
+[projects."/Users/jixiuf/code/passgo_portal"]
+trust_level = "trusted"
+
+[projects."/Users/jixiuf/repos/fx"]
+trust_level = "trusted"
+
 
 # Mark specific worktrees as trusted or untrusted.
 
