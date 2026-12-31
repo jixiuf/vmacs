@@ -250,6 +250,23 @@ group, and other buffers use their directory base name as the group."
                       (herdrel--directory-group default-directory))))
     (list :machine machine :cwd cwd :group (herdrel--nonempty group))))
 
+(defun herdrel--dwim-default-directory (policy &optional fallback)
+  "Return the Emacs default directory inferred under POLICY.
+POLICY is `current' for a shell or `agent' for an agent.  Convert a remote
+Core cwd back to its TRAMP path when possible.  Use FALLBACK, or the current
+`default-directory', when no usable directory can be inferred."
+  (let* ((herdrel--dwim-directory-policy policy)
+         (context (condition-case nil
+                      (herdrel--context)
+                    (user-error nil)))
+         (dir (herdrel--project-directory
+               (plist-get context :machine)
+               (plist-get context :cwd))))
+    (file-name-as-directory
+     (expand-file-name (or (herdrel--nonempty dir)
+                           (herdrel--nonempty fallback)
+                           default-directory)))))
+
 (defun herdrel--all-args-prefix-p ()
   "Return non-nil when the prefix argument asks for all launch prompts.
 A single `C-u' prompts only for the working directory; `C-u C-u' and

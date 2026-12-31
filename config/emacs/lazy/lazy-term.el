@@ -4,8 +4,8 @@
 
 ;; Two apps, each with its own set of buffers, switched as a whole:
 ;;
-;;   app 1  terminals - every shell of the machine, as a terminal emulator
-;;   app 2  agents    - every agent of the machine, as an agent dashboard
+;;   app 1  terminals - every shell, as a terminal emulator
+;;   app 2  agents    - every agent, as an agent dashboard
 ;;
 ;; Only one app is in Emacs at a time.  Showing an app opens a buffer for
 ;; every terminal it holds, so the tab line lists them all and `C-,` /
@@ -14,56 +14,39 @@
 ;; same terminals again - just as switching away from a GUI terminal leaves
 ;; it running.
 ;;
-;; `lazy-term-toggle-terminal' and `lazy-term-toggle-agents' do show and
-;; hide at once: called while their app is on screen they hide it, called
-;; from anywhere else they show it.  That is the only difference between
-;; them and `lazy-term-show-terminal' &c., which always do one thing.
+;; `lazy-term-toggle-terminal' and `lazy-term-toggle-agents' hide their app
+;; when it is already on screen; otherwise they switch to its most recently
+;; used terminal.  They only create one when called with a prefix argument.
 ;;
 ;; A terminal belongs to the agent app once it has reported an OSC 7501
 ;; status, and to the terminal app until then; the report is remembered
 ;; after the agent quits, so a terminal never moves between the apps.
 ;;
-;; Which terminal is shown first: a buffer already on screen, else one of
-;; the current `project.el' project, else the one used last.  A project
-;; must be the terminal's own - a nested git repository is its own
-;; project, not part of the one above it.  Nothing is ever typed into a
-;; terminal - no `cd', no keys.
-;;
-;; A remote (TRAMP) directory limits both apps to that machine, matched
-;; through `herdrel-machine-tramp-alist'.
+;; Nothing is ever typed into a terminal - no `cd', no keys.
 
 ;;; Code:
 
-(require 'cl-lib)
 (require 'seq)
-(require 'project)
 (require 'herdrel)
 (require 'lazy-herdrel)
 
 (defcustom lazy-term-agent-command nil
   "Command a new project agent starts with.
 Used when `lazy-term-show-agents' - or its toggle with a prefix argument -
-has to start an agent.  Nil takes `vmacs-herdrel-agent-command' from
-`conf-term', and that nil in turn `herdrel-agent-command'.  The command is
+has to start an agent.  Nil uses `herdrel-agent-command'.  The command is
 never asked for: a new agent is started with what the configuration says."
-  :type '(choice (const :tag "Use conf-term's value" nil)
+  :type '(choice (const :tag "Use herdrel-agent-command" nil)
                  (string :tag "Shell command line")
                  (repeat :tag "Program and arguments" string))
   :group 'lazy-term)
 
 (defun lazy-term--agent-command ()
   "Return the command a new project agent starts with, or nil.
-`lazy-term-agent-command' wins, then the `vmacs-herdrel-agent-command'
-that `conf-term' defines, so both settings keep working."
-  (or (and (or (herdrel--nonempty lazy-term-agent-command)
-               (and (consp lazy-term-agent-command)
-                    (seq-every-p #'stringp lazy-term-agent-command)))
-           lazy-term-agent-command)
-      (and (boundp 'vmacs-herdrel-agent-command)
-           (or (herdrel--nonempty vmacs-herdrel-agent-command)
-               (and (consp vmacs-herdrel-agent-command)
-                    (seq-every-p #'stringp vmacs-herdrel-agent-command)))
-           vmacs-herdrel-agent-command)))
+Return `lazy-term-agent-command' when it is a valid command."
+  (when (or (herdrel--nonempty lazy-term-agent-command)
+            (and (consp lazy-term-agent-command)
+                 (seq-every-p #'stringp lazy-term-agent-command)))
+    lazy-term-agent-command))
 
 ;;; Which terminals belong to which app
 
@@ -75,6 +58,12 @@ Answers until the terminal reports a status of its own.")
   "The `default-directory' the last command ran in.
 Every choice - project, machine, new terminal's directory - is about where
 the command was typed, not about the terminal buffer it displayed.")
+
+(defvar lazy-term--last-address nil
+  "Alist of app kind to its most recently selected terminal address.")
+
+(defvar lazy-term--return-app nil
+  "Alist of app kind to the app its toggle should return to.")
 
 (defun lazy-term--origin ()
   "Return the directory the command was invoked from."
@@ -94,29 +83,21 @@ falls back to the TRAMP host name, which is what Core names it by."
                          herdrel-machine-tramp-alist))
           (file-remote-p dir 'host)))))
 
-(defun lazy-term--on-machine-p (record machine)
-  "Return non-nil when RECORD runs on MACHINE.
-MACHINE nil is this host, and only a terminal without a machine prefix
-belongs to it; another machine's terminals never answer."
-  (equal (herdrel-address-machine (plist-get record :address)) machine))
-
 (defun lazy-term--records (kind)
-  "Return the live terminals of this machine that KIND names.
+  "Return all live terminals that KIND names.
 KIND is `shell' for the terminal app and `agent' for the agent app.
 `herdrel-state-terminals-list' answers the snapshot order, and the app
 picks the terminal to show itself, so the overview's own ordering - which
 exists to nest sub-agents under parents - is not wanted here."
-  (let ((machine (lazy-term--machine)))
-    ;; The list is already live-only; a terminal that is still spawning or
-    ;; already signaled has no screen worth attaching yet.
-    (seq-filter
-     (lambda (record)
-       (and (not (member (plist-get record :reason)
-                         '("signaled" "spawn_pending")))
-            (lazy-term--on-machine-p record machine)
-            (eq (lazy-term--record-kind record) kind)))
-     (and herdrel--state
-          (herdrel-state-terminals-list herdrel--state t)))))
+  ;; The list is already live-only; a terminal that is still spawning or
+  ;; already signaled has no screen worth attaching yet.
+  (seq-filter
+   (lambda (record)
+     (and (not (member (plist-get record :reason)
+                       '("signaled" "spawn_pending")))
+          (eq (lazy-term--record-kind record) kind)))
+   (and herdrel--state
+        (herdrel-state-terminals-list herdrel--state t))))
 
 (defun lazy-term--reported-p (record)
   "Return non-nil when RECORD has ever reported an OSC 7501 status.
@@ -181,92 +162,38 @@ ask, the command Core started it with does."
             (setq lazy-term--kind kind)))
         buffer)))
 
-(defun lazy-term--project-root ()
-  "Return the `project.el' root of the directory the command ran in, or nil."
-  (ignore-errors (herdrel-project-root (lazy-term--origin))))
-
-(defun lazy-term--project-root-of (dir)
-  "Return the `project.el' root DIR belongs to, or nil.
-A nested git repository has its own root, so a terminal running in it is
-not a terminal of the outer project."
-  (ignore-errors (herdrel-project-root dir)))
-
-(defun lazy-term--in-project-p (record root)
-  "Return non-nil when RECORD works in project ROOT.
-The terminal's own project must be ROOT, not merely a directory inside
-it: `~/vmacs/config/emacs/elpa/herdrel' is its own git project, so its
-terminals belong to that project, not to `~/vmacs'."
-  (when root
-    (let* ((cwd (herdrel-terminal-cwd record))
-           (machine (herdrel-address-machine (plist-get record :address)))
-           (dir (if (and machine (stringp cwd) (not (file-remote-p cwd)))
-                    (or (herdrel-tramp-path machine cwd) cwd)
-                  cwd))
-           (own (and (stringp dir) (lazy-term--project-root-of dir)))
-           (root (file-name-as-directory (expand-file-name root))))
-      (or (and own
-               (string= (file-name-as-directory (expand-file-name own))
-                        root))
-          ;; The terminal can store a bare remote cwd while project.el
-          ;; knows the project through its TRAMP path.  Fall back to a
-          ;; directory-prefix check only when project.el cannot identify
-          ;; the terminal's own project.
-          (and (not own) (stringp cwd)
-               (let ((local-root (if machine
-                                     (or (file-remote-p root 'localname)
-                                         root)
-                                   root)))
-                 (and (stringp local-root)
-                      (string-prefix-p
-                       (file-name-as-directory (expand-file-name local-root))
-                       (file-name-as-directory (expand-file-name cwd))))))
-          ;; New terminals carry the inferred project group even when their
-          ;; working directory cannot be resolved to a local project.
-          (and (not own)
-               (when-let* ((group (herdrel-terminal-group record)))
-                 (and (not (string-empty-p group))
-                      (string= group
-                               (file-name-nondirectory
-                                (directory-file-name root))))))))))
-
 (defun lazy-term--most-recent (records)
   "Return the record of RECORDS that has seen the most activity.
-Core counts a terminal's turns as it runs, so the highest count is the
-one the owner used last, which is the one to bring back."
-  (seq-reduce (lambda (best record)
-                (if (> (or (plist-get record :turn) 0)
-                       (or (plist-get best :turn) 0))
-                    record
-                  best))
-              (cdr records) (car records)))
-
-(defun lazy-term--target-record (records)
-  "Return the terminal of RECORDS to put on screen.
-Inside a project, only that project's terminal qualifies, and nil is
-returned when it has none - the caller then starts one, so every project
-gets its own agent instead of borrowing another project's.  Otherwise the
-buffer on screen wins, then the one used last."
-  (let* ((root (lazy-term--project-root))
-         (candidates (if root
-                         (seq-filter (lambda (record)
-                                       (lazy-term--in-project-p record root))
-                                     records)
-                       records)))
-    (when candidates
-      (or (seq-find (lambda (record)
-                      (eq (herdrel--live-buffer (plist-get record :address))
-                          (current-buffer)))
-                    candidates)
-          (lazy-term--most-recent candidates)))))
+Prefer Emacs's buffer recency, then the address remembered before the app
+was hidden.  Fall back to Core's turn counter for terminals not yet opened
+in this Emacs."
+  (let ((by-address (make-hash-table :test #'equal)))
+    (dolist (record records)
+      (puthash (plist-get record :address) record by-address))
+    (or (seq-some
+         (lambda (buffer)
+           (when-let* ((address
+                        (buffer-local-value 'herdrel-vt--address buffer)))
+             (gethash address by-address)))
+         (buffer-list))
+        (seq-some (lambda (entry)
+                    (gethash (cdr entry) by-address))
+                  lazy-term--last-address)
+        (seq-reduce (lambda (best record)
+                      (if (> (or (plist-get record :turn) 0)
+                             (or (plist-get best :turn) 0))
+                          record
+                        best))
+                    (cdr records) (car records)))))
 
 (defun lazy-term--show (kind &optional force-new)
   "Show app KIND, closing the other app's buffers and attaching all its own.
 KIND is `shell' for the terminal app and `agent' for the agent app.  Every
-terminal of the app on this machine gets a buffer, which is what puts them
-all in the tab line, so `C-,` and `C-.` switch among them like tabs of one
-application.  The buffer of the current project's terminal - or the one on
-screen already - is the one displayed.  With FORCE-NEW, a new terminal of
-KIND is started and shown instead of reusing one.  Returns that buffer."
+terminal of the app gets a buffer, which puts them all in the tab line, so
+`C-,` and `C-.` switch among them like tabs of one application.  The most
+recently used terminal is displayed.  With FORCE-NEW,
+a new terminal of KIND is started and shown instead of reusing one.  Without
+one, an empty app stays empty.  Returns the displayed buffer."
   ;; Connect first: a fresh Emacs, or one that just reconnected, has no
   ;; session yet, and the apps are useless without one.  This is what
   ;; herdrel's own commands do before touching `herdrel--state'.
@@ -274,39 +201,33 @@ KIND is started and shown instead of reusing one.  Returns that buffer."
   (unless (herdrel-connected-p)
     (user-error "Lazy-term: could not connect to Herdr Core"))
   (let* ((records (lazy-term--records kind))
-         ;; Inside a project with no terminal of this app, none is a target:
-         ;; one gets started, so each project keeps its own agent.
-         (target (unless force-new (lazy-term--target-record records))))
-    ;; The other app goes first, so both are never on screen together;
-    ;; `lazy-term--hide' takes Herdr's overviews with it, so only this app's
-    ;; buffers may reach the tab line.
-    (lazy-term--hide (if (eq kind 'shell) 'agent 'shell))
-    (dolist (record records)
-      (lazy-term--buffer-for record kind))
-    (cond
-     ;; FORCE-NEW: one more terminal of this app, shown.
-     (force-new
-      (let ((buffer (lazy-term--create kind)))
-        (when (buffer-live-p buffer)
-          (with-current-buffer buffer
-            (setq lazy-term--kind kind))
-          (pop-to-buffer buffer (append display-buffer--same-window-action
-                                        '((category . comint)))))
-        buffer))
-     (target
-      (let ((buffer (lazy-term--buffer-for target kind)))
-        (when buffer
-          (pop-to-buffer buffer (append display-buffer--same-window-action
-                                        '((category . comint)))))
-        buffer))
-     ;; Nothing of this kind on the machine, or none in this project:
-     ;; make one rather than borrow another project's.
-     (t
-      (let ((buffer (lazy-term--create kind)))
-        (when (buffer-live-p buffer)
-          (with-current-buffer buffer
-            (setq lazy-term--kind kind)))
-        buffer)))))
+         (target (and (not force-new) records
+                      (lazy-term--most-recent records))))
+    ;; With no target, leave the current app alone.  Creation is explicit.
+    (when (or force-new target)
+      ;; The other app goes first, so both are never on screen together;
+      ;; `lazy-term--hide' takes Herdr's overviews with it, so only this app's
+      ;; buffers may reach the tab line.
+      (lazy-term--hide (if (eq kind 'shell) 'agent 'shell))
+      (dolist (record records)
+        (lazy-term--buffer-for record kind))
+      (cond
+       ;; FORCE-NEW: one more terminal of this app, shown.
+       (force-new
+        (let ((buffer (lazy-term--create kind)))
+          (when (buffer-live-p buffer)
+            (with-current-buffer buffer
+              (setq lazy-term--kind kind))
+            (pop-to-buffer buffer (append display-buffer--same-window-action
+                                          '((category . comint)))))
+          buffer))
+       (target
+        (let ((buffer (lazy-term--buffer-for target kind)))
+          (when buffer
+            (pop-to-buffer buffer (append display-buffer--same-window-action
+                                          '((category . comint)))))
+          buffer))
+       (t nil)))))
 
 (defun lazy-term--create (kind)
   "Start a terminal of app KIND: a shell here, or the project's agent.
@@ -320,11 +241,9 @@ project root and joins the project's group.  Returns its buffer."
             :cwd (lazy-term--create-directory)
             :line nil))
     (let* ((machine (lazy-term--machine))
-           ;; (root (lazy-term--project-root))
            (command (herdrel--agent-command-line
                      (or (lazy-term--agent-command)
-                         (and (boundp 'herdrel-agent-command)
-                              herdrel-agent-command)
+                         herdrel-agent-command
                          ""))))
       (cdr (herdrel-run-dwim
             :machine machine
@@ -362,17 +281,20 @@ The buffers are killed, so the app is really gone from Emacs: no window
 shows it and the tab line stops listing it.  Killing a terminal buffer
 detaches its attach stream and leaves the Core program running, so the
 next `lazy-term-show-*' attaches the same terminal again."
-  (dolist (buffer (lazy-term--app-buffers kind))
-    (ignore-errors (kill-buffer buffer)))
+  (let ((buffers (lazy-term--app-buffers kind)))
+    (when-let* ((buffer (seq-find #'buffer-live-p buffers))
+                (address (buffer-local-value 'herdrel-vt--address buffer)))
+      (setf (alist-get kind lazy-term--last-address) address))
+    (dolist (buffer buffers)
+      (ignore-errors (kill-buffer buffer))))
   (lazy-term--kill-overviews))
 
 ;;; Which app the current buffer shows
 
 (defun lazy-term-current-app ()
   "Return the app the current buffer belongs to, or nil.
-A terminal buffer belongs to the app it was opened for, and an overview to
-`agent'.  Any other buffer belongs to no app, which is what makes the
-toggles show their app instead of hiding it."
+A Herdrel terminal belongs to its inferred app, and the Agents overview
+belongs to `agent'.  Other buffers belong to neither app."
   (cond
    ((and (derived-mode-p 'ghostel-mode)
          (bound-and-true-p herdrel-vt--address))
@@ -382,26 +304,27 @@ toggles show their app instead of hiding it."
 
 ;;; Entry points
 
-(defun lazy-term--read-directory (prompt)
-  "Read the directory a new terminal starts in, prompting with PROMPT.
-The directory the command was invoked from is the default, so an
-unmodified answer starts the new terminal right here.  The answer
-becomes the command's origin: machine, project and starting directory
-all follow the one chosen."
-  (expand-file-name
-   (read-directory-name prompt (lazy-term--origin) nil t)))
+(defun lazy-term--read-directory (kind prompt)
+  "Read the directory for a new terminal of KIND, prompting with PROMPT.
+Use lazy-herdrel's shell or agent directory policy for the default.  The
+answer becomes the command's origin, so machine, group and starting
+directory all follow the directory the user accepts or chooses."
+  (let* ((origin (lazy-term--origin))
+         (default-directory origin)
+         (policy (if (eq kind 'agent) 'agent 'current))
+         (default (herdrel--dwim-default-directory policy origin)))
+    (expand-file-name (read-directory-name prompt default nil t))))
 
 ;;;###autoload
 (defun lazy-term-show-terminal (&optional new)
-  "Show the terminal app: every shell of this machine, with one shown.
-A shell of the current project is shown first, then the one on screen,
-then any other; the agents' buffers are closed.  With prefix argument
-NEW, ask which directory to start a shell in - the one the command runs
-in is the default - and start a new shell there."
+  "Show all shells, displaying the most recently used one.
+The agents' buffers are closed.  If no shell exists, do not create one.
+With prefix argument NEW, ask which directory to start a shell in - the
+current directory is the default - and start a new shell there."
   (interactive "P")
   (let ((lazy-term--caller-directory
          (if new
-             (lazy-term--read-directory "New shell directory: ")
+             (lazy-term--read-directory 'shell "New shell directory: ")
            default-directory)))
     (lazy-term--show 'shell new)))
 
@@ -415,17 +338,16 @@ again."
 
 ;;;###autoload
 (defun lazy-term-show-agents (&optional new)
-  "Show the agent app: every agent of this machine, with one shown.
-An agent of the current project is shown first - that is what makes each
-project land on its own agent - then the one on screen, then any other.
-The terminal app's buffers are closed first.  With prefix argument NEW,
-ask which directory to start an agent in - the one the command runs in
-is the default - then start that project's agent anew, even when the
-project already has one."
+  "Show all agents, displaying the most recently used one.
+The terminal app's buffers are closed first.  If no agent exists, do not
+create one.  With prefix argument NEW, ask which directory to start an
+agent in.  Its project root is the default, except configured projects
+that keep the current directory.  Then start that project's agent anew,
+even when the project already has one."
   (interactive "P")
   (let ((lazy-term--caller-directory
          (if new
-             (lazy-term--read-directory "New agent directory: ")
+             (lazy-term--read-directory 'agent "New agent directory: ")
            default-directory)))
     (lazy-term--show 'agent new)))
 
@@ -439,24 +361,50 @@ again."
 
 ;;;###autoload
 (defun lazy-term-toggle-terminal (&optional new)
-  "Show the terminal app, or hide it when it is the one on screen.
+  "Hide the shell app when shown, otherwise switch to its latest shell.
+If no shell exists, do nothing instead of creating one.
 With prefix argument NEW, ask which directory to start a shell in - the
-one the command runs in is the default - and start a new shell there."
+current directory is the default - and start a new shell there."
   (interactive "P")
-  (if (and (eq (lazy-term-current-app) 'shell) (not new))
-      (lazy-term-hide-terminal)
-    (lazy-term-show-terminal new)))
+  (let ((current (lazy-term-current-app)))
+    (if (and (not new) (eq current 'shell))
+        (let ((return (alist-get 'shell lazy-term--return-app)))
+          (setq lazy-term--return-app
+                (assq-delete-all 'shell lazy-term--return-app))
+          (lazy-term-hide-terminal)
+          (when (eq return 'agent)
+            (lazy-term-show-agents)))
+      (when (and (not new) (eq current 'agent))
+        (setq lazy-term--return-app
+              (assq-delete-all 'shell lazy-term--return-app)))
+      (let ((buffer (lazy-term-show-terminal new)))
+        (when (and buffer (not new) (eq current 'agent))
+          (setf (alist-get 'shell lazy-term--return-app) 'agent))
+        buffer))))
 
 ;;;###autoload
 (defun lazy-term-toggle-agents (&optional new)
-  "Show the agent app, or hide it when it is the one on screen.
+  "Hide the agent app when shown, otherwise switch to its latest agent.
+If no agent exists, do nothing instead of creating one.
 With prefix argument NEW, ask which directory to start an agent in - the
-one the command runs in is the default - then start that project's agent
-anew, even when the project already has one."
+project root is the default unless configured to keep the current directory.
+Then start that project's agent anew, even when it already has one."
   (interactive "P")
-  (if (and (eq (lazy-term-current-app) 'agent) (not new))
-      (lazy-term-hide-agents)
-    (lazy-term-show-agents new)))
+  (let ((current (lazy-term-current-app)))
+    (if (and (not new) (eq current 'agent))
+        (let ((return (alist-get 'agent lazy-term--return-app)))
+          (setq lazy-term--return-app
+                (assq-delete-all 'agent lazy-term--return-app))
+          (lazy-term-hide-agents)
+          (when (eq return 'shell)
+            (lazy-term-show-terminal)))
+      (when (and (not new) (eq current 'shell))
+        (setq lazy-term--return-app
+              (assq-delete-all 'agent lazy-term--return-app)))
+      (let ((buffer (lazy-term-show-agents new)))
+        (when (and buffer (not new) (eq current 'shell))
+          (setf (alist-get 'agent lazy-term--return-app) 'shell))
+        buffer))))
 
 ;;; Names the configuration already uses
 
