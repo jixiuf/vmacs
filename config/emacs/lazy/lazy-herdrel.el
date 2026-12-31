@@ -8,7 +8,8 @@
 ;;   `herdrel-run-agent-dwim'     start `herdrel-agent-command' (bound to N)
 ;;
 ;; Machine and directory come from the current buffer, the TRAMP mapping or
-;; the overview row at point; the directory prefers the `project.el' root.
+;; the overview row at point.  Shells keep the current directory; agents use
+;; the `project.el' root unless that project is configured otherwise.
 ;; The logical group defaults to the project name, else the directory name,
 ;; so a terminal started in ~/repos/herdr-android belongs to group
 ;; `herdr-android'.  With one prefix argument (`C-u') they prompt only for
@@ -25,6 +26,18 @@
 (require 'cl-lib)
 (require 'project)
 (require 'herdrel)
+
+(defcustom herdrel-agent-project-root-exceptions '("~")
+  "Project roots where DWIM agents should keep the current directory.
+Each entry is a local or TRAMP directory naming a project root.  Agents in
+other projects start at the project root.  This option does not affect
+`herdrel-run-terminal-dwim', which always keeps the current directory."
+  :type '(repeat directory)
+  :group 'herdrel)
+
+(defvar herdrel--dwim-directory-policy 'project
+  "Directory policy used while inferring DWIM launch context.
+The value is `current', `project', or `agent'.")
 
 (defun herdrel--directory-name (dir)
   "Return the base name of DIR, or nil when it has none."
@@ -61,6 +74,20 @@
            (proj (herdrel--project dir)))
       (or (and proj (cdr proj))
           (herdrel--directory-name local)))))
+
+(defun herdrel--same-directory-p (a b)
+  "Return non-nil when directory names A and B denote the same path."
+  (and (herdrel--nonempty a)
+       (herdrel--nonempty b)
+       (equal (file-name-as-directory (expand-file-name a))
+              (file-name-as-directory (expand-file-name b)))))
+
+(defun herdrel--agent-keeps-current-directory-p (root)
+  "Return non-nil when agents in project ROOT should keep their directory."
+  (and root
+       (cl-some (lambda (entry)
+                  (herdrel--same-directory-p root entry))
+                herdrel-agent-project-root-exceptions)))
 
 (defun herdrel--dwim-tramp-directory (machine path)
   "Return a TRAMP directory for PATH on MACHINE, or nil if unmapped."
@@ -190,16 +217,31 @@ group, and other buffers use their directory base name as the group."
                                (not herdrel-run-inherit-machine))
                           (expand-file-name "~/")
                         default-directory))
-                 (proj (herdrel--project dir)))
-            (if proj
-                (setq cwd (herdrel--localname (car proj))
-                      group (cdr proj))
-              (setq cwd (herdrel--localname dir))))))))
-    (when (and cwd (not group))
+                 (proj (herdrel--project dir))
+                 (root (car-safe proj))
+                 (use-root
+                  (and root
+                       (pcase herdrel--dwim-directory-policy
+                         ('current nil)
+                         ('agent
+                          (not (herdrel--agent-keeps-current-directory-p
+                                root)))
+                         (_ t)))))
+            (setq cwd (herdrel--localname (if use-root root dir))
+                  group (and proj (cdr proj))))))))
+    (when cwd
       (let* ((dir (herdrel--project-directory machine cwd))
-             (proj (and dir (herdrel--project dir))))
-        (setq group (or (and proj (cdr proj))
-                        (herdrel--directory-name cwd)))))
+             (proj (and dir (herdrel--project dir)))
+             (root (car-safe proj)))
+        ;; A terminal row and a VT supply their terminal cwd directly, so
+        ;; apply the agent policy here as well as in ordinary file buffers.
+        (when (and (eq herdrel--dwim-directory-policy 'agent)
+                   root
+                   (not (herdrel--agent-keeps-current-directory-p root)))
+          (setq cwd (herdrel--localname root)))
+        (unless group
+          (setq group (or (and proj (cdr proj))
+                          (herdrel--directory-name cwd))))))
     (unless group
       (setq group (or fallback-group
                       ;; Headings and blank rows in the Agents overview have
@@ -326,22 +368,26 @@ the working directory; with `C-u C-u', prompt for all four values."
 (defun herdrel-run-terminal-dwim ()
   "Start a terminal using inferred defaults without prompting.
 Infer the machine and directory from the current buffer or selected
-overview row.  Use the project name or directory name as the logical
-group and start the default shell.  With `C-u', prompt only for the
-working directory; with `C-u C-u', prompt for machine, group, directory
-and command."
+overview row.  Keep the current directory, use the project name or
+directory name as the logical group, and start the default shell.  With
+`C-u', prompt only for the working directory; with `C-u C-u', prompt for
+machine, group, directory and command."
   (interactive)
   (cond
    ((herdrel--all-args-prefix-p)
     (apply #'herdrel-run (herdrel--read-all-args)))
    (current-prefix-arg
     (apply #'herdrel-run-dwim (herdrel--read-cwd-args)))
-   (t (herdrel-run-dwim))))
+   (t
+    (let ((herdrel--dwim-directory-policy 'current))
+      (herdrel-run-dwim)))))
 
 ;;;###autoload
 (defun herdrel-run-agent-dwim (&optional draft)
   "Start `herdrel-agent-command' using inferred defaults.
-Infer machine, directory and group like `herdrel-run-terminal-dwim'.
+Infer the machine and group like `herdrel-run-terminal-dwim', but start
+at the project root unless it is in
+`herdrel-agent-project-root-exceptions'.
 When the region is active or DRAFT is non-nil, launch the agent and
 open `herdrel-compose' prefilled with the formatted region or DRAFT.
 With `C-u', prompt only for the working directory while keeping the
@@ -361,7 +407,8 @@ command instead."
           (apply #'herdrel-run-dwim
                  (append (herdrel--read-cwd-args)
                          (list :line agent-line :draft draft)))
-        (herdrel-run-dwim :line agent-line :draft draft))))))
+        (let ((herdrel--dwim-directory-policy 'agent))
+          (herdrel-run-dwim :line agent-line :draft draft)))))))
 
 ;;;###autoload
 (defun herdrel--install-keys ()
