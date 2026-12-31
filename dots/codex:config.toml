@@ -623,7 +623,8 @@ extends = ":workspace"
 # are also masked when the dots workspace is mounted.
 # "~/.ssh/id_*" = "deny"
 "~/vmacs/dots/ssh/know_hosts" = "read"
-# "~/vmacs/dots/ssh/config" = "write" # disabled 2026-12-31: file-type write grant makes bwrap argv build fail with ENOTDIR (codex 0.180.0); parent dir rule "~/vmacs/dots/" = "write" already grants this file, no access change
+ # write disabled 2026-12-31: file-type write grant makes bwrap argv build fail with ENOTDIR (codex 0.180.0); parent dir rule "~/vmacs/dots/" = "write" already grants this file, no access change
+"~/vmacs/dots/ssh/config" = "read"
 "~/vmacs/dots/ssh/id_rsa" = "deny"
 "~/vmacs/dots/ssh/id_rsa.gpg" = "deny"
 # "~/.ssh/*.pem" = "deny"
@@ -691,11 +692,6 @@ extends = ":workspace"
 "~/.dcp" = "write"
 "~/.cms" = "write"
 "~/.lark-cli" = "write"
-"~/.rpi" = "deny"
-# ~/.pi is a dotfiles symlink (dots/pi). bwrap cannot mount a deny mask on a
-# symlink destination, so deny the physical target.
-# "~/.pi" = "deny"
-"~/vmacs/dots/pi" = "deny"
 "~/vmacs/dots/pam-gnupg" = "deny"
 "~/vmacs/dots/password-store" = "deny"
 # Home-rooted globs make codex walk all of $HOME; any unreadable real dir
