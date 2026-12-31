@@ -54,6 +54,10 @@ Return `lazy-term-agent-command' when it is a valid command."
   "The app this terminal buffer was opened for: `shell' or `agent'.
 Answers until the terminal reports a status of its own.")
 
+(defvar-local lazy-term--switch-origin nil
+  "Context of the buffer that switched to this terminal.
+The value is a plist with `:machine', `:cwd', and optional `:project'.")
+
 (defvar lazy-term--caller-directory nil
   "The `default-directory' the last command ran in.
 Every choice - project, machine, new terminal's directory - is about where
@@ -82,6 +86,142 @@ falls back to the TRAMP host name, which is what Core names it by."
                            (string-prefix-p (cdr entry) dir))
                          herdrel-machine-tramp-alist))
           (file-remote-p dir 'host)))))
+
+(defun lazy-term--buffer-context ()
+  "Return the current buffer's machine, cwd and project as a plist.
+Prefer a Herdrel terminal's cached record.  Otherwise derive both values
+from `default-directory', stripping a TRAMP prefix from the Core cwd."
+  (let* ((address (bound-and-true-p herdrel-vt--address))
+         (record (and address herdrel--state
+                      (herdrel-state-terminal herdrel--state address)))
+         (dir (and (stringp default-directory) default-directory))
+         (machine (if address
+                      (herdrel-address-machine address)
+                    (let ((lazy-term--caller-directory dir))
+                      (lazy-term--machine))))
+         (cwd (or (and record (herdrel-terminal-cwd record))
+                  (and dir (if (file-remote-p dir)
+                               (file-local-name dir)
+                             (expand-file-name dir)))))
+         (project-dir (and cwd (herdrel--project-directory machine cwd)))
+         (project (car-safe (and project-dir
+                                 (herdrel--project project-dir)))))
+    (when (herdrel--nonempty cwd)
+      (list :machine machine :cwd cwd
+            :project (and project (herdrel--localname project))))))
+
+(defun lazy-term--record-context (record)
+  "Return RECORD's normalized machine, cwd and project context."
+  (let* ((address (plist-get record :address))
+         (machine (herdrel-address-machine address))
+         (cwd (herdrel-terminal-cwd record))
+         (dir (and cwd (herdrel--project-directory machine cwd)))
+         (project (car-safe (and dir (herdrel--project dir)))))
+    (list :machine machine :cwd cwd
+          :project (and project (herdrel--localname project)))))
+
+(defun lazy-term--same-origin-p (context origin)
+  "Return non-nil when CONTEXT and ORIGIN identify the same workspace.
+Match projects by machine and project root.  When ORIGIN has no project,
+match its cwd exactly instead."
+  (and (equal (plist-get context :machine) (plist-get origin :machine))
+       (if-let* ((project (plist-get origin :project)))
+           (herdrel--same-directory-p (plist-get context :project) project)
+         (herdrel--same-directory-p (plist-get context :cwd)
+                                    (plist-get origin :cwd)))))
+
+(defun lazy-term--start-origin-agent (origin)
+  "Start and show an agent as if invoked from ORIGIN's buffer."
+  (let* ((machine (plist-get origin :machine))
+         (cwd (plist-get origin :cwd))
+         (dir (herdrel--project-directory machine cwd))
+         (project (and dir (herdrel--project dir)))
+         (root (car-safe project))
+         (agent-dir (if (and root
+                             (not (herdrel--agent-keeps-current-directory-p
+                                   root)))
+                        (herdrel--localname root)
+                      cwd))
+         (command (herdrel--agent-command-line
+                   (or (lazy-term--agent-command)
+                       herdrel-agent-command
+                       "")))
+         (buffer (cdr (herdrel-run-dwim :machine machine
+                                        :cwd agent-dir
+                                        :line command))))
+    (when (buffer-live-p buffer)
+      (with-current-buffer buffer
+        (setq lazy-term--kind 'agent
+              lazy-term--switch-origin origin))
+      (pop-to-buffer buffer
+                     (append display-buffer--same-window-action
+                             '((category . comint)))))
+    buffer))
+
+(defun lazy-term--agent-to-switch-origin (origin)
+  "Switch to an agent matching ORIGIN, or start one when none matches.
+When the current agent already matches, start another agent as if the
+command had run in the origin buffer."
+  (let* ((address (bound-and-true-p herdrel-vt--address))
+         (current (and address herdrel--state
+                       (herdrel-state-terminal herdrel--state address)))
+         (matches (seq-filter
+                   (lambda (record)
+                     (lazy-term--same-origin-p
+                      (lazy-term--record-context record) origin))
+                   (lazy-term--records 'agent))))
+    (if (and current
+             (lazy-term--same-origin-p
+              (lazy-term--record-context current) origin))
+        (lazy-term--start-origin-agent origin)
+      (if-let* ((record (and matches (lazy-term--most-recent matches)))
+                (buffer (lazy-term--buffer-for record 'agent)))
+          (progn
+            (with-current-buffer buffer
+              (setq lazy-term--switch-origin origin))
+            (pop-to-buffer buffer
+                           (append display-buffer--same-window-action
+                                   '((category . comint))))
+            buffer)
+        (lazy-term--start-origin-agent origin)))))
+
+(defun lazy-term-cd-to-switch-origin ()
+  "Return to the directory saved by the last terminal toggle.
+In a shell, send `cd' when its machine matches the origin; otherwise start
+a shell on the origin machine.  In an agent, switch to an existing agent
+for the origin machine and project (or cwd outside projects).  Start a new
+origin agent when none matches or the current agent already matches."
+  (interactive)
+  (unless (derived-mode-p 'ghostel-mode)
+    (user-error "Not in a Ghostel terminal"))
+  (let* ((origin lazy-term--switch-origin)
+         (cwd (plist-get origin :cwd))
+         (source-machine (plist-get origin :machine))
+         (terminal-machine
+          (and (bound-and-true-p herdrel-vt--address)
+               (herdrel-address-machine herdrel-vt--address))))
+    (unless (herdrel--nonempty cwd)
+      (user-error "No switch-origin directory recorded for this terminal"))
+    (if (eq (lazy-term--buffer-kind (current-buffer)) 'agent)
+        (lazy-term--agent-to-switch-origin origin)
+      (if (equal source-machine terminal-machine)
+        (progn
+          (ghostel-send-string
+           (concat "cd "
+                   (ghostel-quote-file-name cwd (ghostel--quoting-shell))))
+          (ghostel-send-key "return"))
+      (let ((buffer
+             (cdr (herdrel-run-dwim :machine source-machine
+                                    :cwd cwd
+                                    :line nil))))
+        (when (buffer-live-p buffer)
+          (with-current-buffer buffer
+            (setq lazy-term--kind 'shell
+                  lazy-term--switch-origin origin))
+          (pop-to-buffer buffer
+                         (append display-buffer--same-window-action
+                                 '((category . comint)))))
+        buffer)))))
 
 (defun lazy-term--records (kind)
   "Return all live terminals that KIND names.
@@ -366,7 +506,8 @@ If no shell exists, do nothing instead of creating one.
 With prefix argument NEW, ask which directory to start a shell in - the
 current directory is the default - and start a new shell there."
   (interactive "P")
-  (let ((current (lazy-term-current-app)))
+  (let ((current (lazy-term-current-app))
+        (origin (lazy-term--buffer-context)))
     (if (and (not new) (eq current 'shell))
         (let ((return (alist-get 'shell lazy-term--return-app)))
           (setq lazy-term--return-app
@@ -378,6 +519,9 @@ current directory is the default - and start a new shell there."
         (setq lazy-term--return-app
               (assq-delete-all 'shell lazy-term--return-app)))
       (let ((buffer (lazy-term-show-terminal new)))
+        (when (and origin (buffer-live-p buffer))
+          (with-current-buffer buffer
+            (setq lazy-term--switch-origin origin)))
         (when (and buffer (not new) (eq current 'agent))
           (setf (alist-get 'shell lazy-term--return-app) 'agent))
         buffer))))
@@ -390,7 +534,8 @@ With prefix argument NEW, ask which directory to start an agent in - the
 project root is the default unless configured to keep the current directory.
 Then start that project's agent anew, even when it already has one."
   (interactive "P")
-  (let ((current (lazy-term-current-app)))
+  (let ((current (lazy-term-current-app))
+        (origin (lazy-term--buffer-context)))
     (if (and (not new) (eq current 'agent))
         (let ((return (alist-get 'agent lazy-term--return-app)))
           (setq lazy-term--return-app
@@ -402,12 +547,18 @@ Then start that project's agent anew, even when it already has one."
         (setq lazy-term--return-app
               (assq-delete-all 'agent lazy-term--return-app)))
       (let ((buffer (lazy-term-show-agents new)))
+        (when (and origin (buffer-live-p buffer))
+          (with-current-buffer buffer
+            (setq lazy-term--switch-origin origin)))
         (when (and buffer (not new) (eq current 'shell))
           (setf (alist-get 'agent lazy-term--return-app) 'shell))
         buffer))))
 
 ;;; Names the configuration already uses
 
+(with-eval-after-load 'ghostel
+  (keymap-set ghostel-mode-map "M-s-<return>"
+              #'lazy-term-cd-to-switch-origin))
 
 (provide 'lazy-term)
 ;;; lazy-term.el ends here
