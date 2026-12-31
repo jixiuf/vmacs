@@ -623,7 +623,7 @@ extends = ":workspace"
 # are also masked when the dots workspace is mounted.
 # "~/.ssh/id_*" = "deny"
 "~/vmacs/dots/ssh/know_hosts" = "read"
-"~/vmacs/dots/ssh/config" = "write"
+# "~/vmacs/dots/ssh/config" = "write" # disabled 2026-12-31: file-type write grant makes bwrap argv build fail with ENOTDIR (codex 0.180.0); parent dir rule "~/vmacs/dots/" = "write" already grants this file, no access change
 "~/vmacs/dots/ssh/id_rsa" = "deny"
 "~/vmacs/dots/ssh/id_rsa.gpg" = "deny"
 # "~/.ssh/*.pem" = "deny"
