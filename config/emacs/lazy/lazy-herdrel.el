@@ -54,6 +54,14 @@
         (herdrel-tramp-path machine cwd)
       cwd)))
 
+(defun herdrel--directory-group (dir)
+  "Return the project or directory name to use as DIR's group."
+  (when (herdrel--nonempty dir)
+    (let* ((local (herdrel--localname dir))
+           (proj (herdrel--project dir)))
+      (or (and proj (cdr proj))
+          (herdrel--directory-name local)))))
+
 (defun herdrel--dwim-tramp-directory (machine path)
   "Return a TRAMP directory for PATH on MACHINE, or nil if unmapped."
   (when-let* ((prefix (and (stringp machine)
@@ -193,7 +201,11 @@ group, and other buffers use their directory base name as the group."
         (setq group (or (and proj (cdr proj))
                         (herdrel--directory-name cwd)))))
     (unless group
-      (setq group fallback-group))
+      (setq group (or fallback-group
+                      ;; Headings and blank rows in the Agents overview have
+                      ;; no terminal cwd.  Keep the overview buffer's origin
+                      ;; as the final launch-group fallback.
+                      (herdrel--directory-group default-directory))))
     (list :machine machine :cwd cwd :group (herdrel--nonempty group))))
 
 (defun herdrel--all-args-prefix-p ()
