@@ -56,6 +56,7 @@ leading \"…\" is prepended, so the most specific segment survives."
 (setq herdrel-label-filter-function #'my-mobile-labels)
 
 (when (require 'herdrel nil t)
+  (setq herdrel-agents-default-sort 'group)
   (setopt herdrel-machine-tramp-alist
           `(("apmprod" . ,(concat "/" tramp-default-method ":apmprod:"))
             ("ljmacjxf"    . ,(concat "/" tramp-default-method ":ljmacjxf:"))))
@@ -66,6 +67,8 @@ leading \"…\" is prepended, so the most specific segment survives."
           address status-duration
           title
           (cwd    30 30 ,(my-herdrel-tail 30))))
+  (setq herdrel-switch-columns herdrel-agents-columns)
+  (setq herdrel-vt-attach-history 5000)
 
   (setopt herdrel-vt-osc52-agents '("goose" "fx" "codex"))
   (setq herdrel-agent-command  '("codex" "--no-daemon"))
