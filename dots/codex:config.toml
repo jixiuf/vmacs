@@ -1611,6 +1611,8 @@ trust_level = "trusted"
 
 [projects."/Users/jixiuf/repos/fx"]
 trust_level = "trusted"
+[projects."/Users/jixiuf/code/FE-native-iget-native-community"]
+trust_level = "trusted"
 
 
 # Mark specific worktrees as trusted or untrusted.
