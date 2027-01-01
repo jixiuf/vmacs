@@ -35,10 +35,6 @@ other projects start at the project root.  This option does not affect
   :type '(repeat directory)
   :group 'herdrel)
 
-(defvar herdrel--dwim-directory-policy 'project
-  "Directory policy used while inferring DWIM launch context.
-The value is `current', `project', or `agent'.")
-
 (defun herdrel--directory-name (dir)
   "Return the base name of DIR, or nil when it has none."
   (when (herdrel--nonempty dir)
@@ -88,6 +84,34 @@ The value is `current', `project', or `agent'.")
        (cl-some (lambda (entry)
                   (herdrel--same-directory-p root entry))
                 herdrel-agent-project-root-exceptions)))
+
+(defun herdrel--location-context (machine cwd)
+  "Return normalized launch context for CWD on MACHINE.
+The result contains `:machine', `:cwd', `:project' and `:group'.  Remote
+cwd and project values use Core paths without their TRAMP prefix."
+  (let* ((machine (herdrel--nonempty machine))
+         (cwd (herdrel--nonempty (herdrel--localname cwd)))
+         (dir (and cwd (herdrel--project-directory machine cwd)))
+         (project (and dir (herdrel--project dir)))
+         (root (and project (herdrel--localname (car project)))))
+    (list :machine machine
+          :cwd cwd
+          :project root
+          :group (or (cdr-safe project)
+                     (herdrel--directory-name cwd)))))
+
+(defun herdrel--context-cwd (context policy)
+  "Return CONTEXT's Core cwd under directory POLICY.
+POLICY is `current' for the recorded cwd or `agent' for the project root,
+except projects in `herdrel-agent-project-root-exceptions'."
+  (let* ((machine (plist-get context :machine))
+         (cwd (plist-get context :cwd))
+         (root (plist-get context :project))
+         (emacs-root (and root (herdrel--project-directory machine root))))
+    (if (and (eq policy 'agent) root
+             (not (herdrel--agent-keeps-current-directory-p emacs-root)))
+        root
+      cwd)))
 
 (defun herdrel--dwim-tramp-directory (machine path)
   "Return a TRAMP directory for PATH on MACHINE, or nil if unmapped."
@@ -174,8 +198,8 @@ file and line-range reference instead of the full code block."
 (defun herdrel--context ()
   "Return inferred launch defaults as a plist.
 The keys are :machine, :cwd and :group.  Overview rows supply their own
-machine and directory, project roots supply the working directory and
-group, and other buffers use their directory base name as the group."
+machine and directory.  Project buffers use their project name as the
+group, and other buffers use their directory base name."
   (herdrel-ensure-connected)
   (let* ((agents (derived-mode-p 'herdrel-agents-mode))
          (machines (derived-mode-p 'herdrel-machines-mode))
@@ -213,55 +237,33 @@ group, and other buffers use their directory base name as the group."
           (setq machine resolved))
         (if (and vt-address herdrel-run-inherit-machine)
             (setq cwd (herdrel-current-directory))
-          (let* ((dir (if (and (file-remote-p default-directory)
-                               (not herdrel-run-inherit-machine))
-                          (expand-file-name "~/")
-                        default-directory))
-                 (proj (herdrel--project dir))
-                 (root (car-safe proj))
-                 (use-root
-                  (and root
-                       (pcase herdrel--dwim-directory-policy
-                         ('current nil)
-                         ('agent
-                          (not (herdrel--agent-keeps-current-directory-p
-                                root)))
-                         (_ t)))))
-            (setq cwd (herdrel--localname (if use-root root dir))
-                  group (and proj (cdr proj))))))))
-    (when cwd
-      (let* ((dir (herdrel--project-directory machine cwd))
-             (proj (and dir (herdrel--project dir)))
-             (root (car-safe proj)))
-        ;; A terminal row and a VT supply their terminal cwd directly, so
-        ;; apply the agent policy here as well as in ordinary file buffers.
-        (when (and (eq herdrel--dwim-directory-policy 'agent)
-                   root
-                   (not (herdrel--agent-keeps-current-directory-p root)))
-          (setq cwd (herdrel--localname root)))
-        (unless group
-          (setq group (or (and proj (cdr proj))
-                          (herdrel--directory-name cwd))))))
+          (let ((dir (if (and (file-remote-p default-directory)
+                              (not herdrel-run-inherit-machine))
+                         (expand-file-name "~/")
+                       default-directory)))
+            (setq cwd (herdrel--localname dir)))))))
     (unless group
       (setq group (or fallback-group
                       ;; Headings and blank rows in the Agents overview have
                       ;; no terminal cwd.  Keep the overview buffer's origin
                       ;; as the final launch-group fallback.
                       (herdrel--directory-group default-directory))))
-    (list :machine machine :cwd cwd :group (herdrel--nonempty group))))
+    (let ((context (herdrel--location-context machine cwd)))
+      (plist-put context :group
+                 (herdrel--nonempty
+                  (or group fallback-group (plist-get context :group)))))))
 
 (defun herdrel--dwim-default-directory (policy &optional fallback)
   "Return the Emacs default directory inferred under POLICY.
 POLICY is `current' for a shell or `agent' for an agent.  Convert a remote
 Core cwd back to its TRAMP path when possible.  Use FALLBACK, or the current
 `default-directory', when no usable directory can be inferred."
-  (let* ((herdrel--dwim-directory-policy policy)
-         (context (condition-case nil
+  (let* ((context (condition-case nil
                       (herdrel--context)
                     (user-error nil)))
          (dir (herdrel--project-directory
                (plist-get context :machine)
-               (plist-get context :cwd))))
+               (herdrel--context-cwd context policy))))
     (file-name-as-directory
      (expand-file-name (or (herdrel--nonempty dir)
                            (herdrel--nonempty fallback)
@@ -274,21 +276,24 @@ larger numeric prefixes prompt for all four launch arguments."
   (and current-prefix-arg
        (>= (prefix-numeric-value current-prefix-arg) 16)))
 
-(defun herdrel--read-cwd-args ()
+(defun herdrel--read-cwd-args (&optional policy)
   "Prompt for the working directory using inferred launch defaults.
+POLICY is `current' by default; `agent' applies the agent root policy.
 Return a keyword plist with the inferred `:machine' and the chosen
 `:cwd' so the caller does not need to re-read the context."
   (let* ((context (condition-case nil
                       (herdrel--context)
                     (user-error nil)))
          (machine (plist-get context :machine))
-         (default-cwd (plist-get context :cwd)))
+         (default-cwd (herdrel--context-cwd context (or policy 'current))))
     (herdrel--dismiss-popup-frame)
     (list :machine machine
           :cwd (herdrel--dwim-read-cwd machine default-cwd))))
 
-(defun herdrel--read-all-args ()
+(defun herdrel--read-all-args (&optional policy)
   "Prompt for all four launch arguments in order.
+POLICY controls the inferred directory default as in
+`herdrel--read-cwd-args'.
 Return (MACHINE GROUP CWD LINE).  Use inferred context values as the
 default directory when the chosen machine matches the context."
   (herdrel-ensure-connected)
@@ -296,7 +301,7 @@ default directory when the chosen machine matches the context."
                       (herdrel--context)
                     (user-error nil)))
          (context-machine (plist-get context :machine))
-         (context-cwd (plist-get context :cwd)))
+         (context-cwd (herdrel--context-cwd context (or policy 'current))))
     (herdrel--dismiss-popup-frame)
     (let* ((machine (herdrel-read-machine))
            (group (herdrel-read-group "Group (optional): "))
@@ -306,14 +311,34 @@ default directory when the chosen machine matches the context."
            (line (herdrel-read-command machine)))
       (list machine group cwd line))))
 
+(defun herdrel-run-terminal-at (context)
+  "Start a shell using normalized location CONTEXT.
+CONTEXT is produced by `herdrel--location-context'."
+  (herdrel-run-dwim
+   :machine (plist-get context :machine)
+   :group (plist-get context :group)
+   :cwd (herdrel--context-cwd context 'current)
+   :line nil))
+
+(defun herdrel-run-agent-at (context &optional command)
+  "Start an agent using normalized location CONTEXT.
+Apply the project-root exception policy in one place.  COMMAND overrides
+`herdrel-agent-command' when non-nil."
+  (herdrel-run-dwim
+   :machine (plist-get context :machine)
+   :group (plist-get context :group)
+   :cwd (herdrel--context-cwd context 'agent)
+   :line (herdrel--agent-command-line
+          (or command herdrel-agent-command ""))))
+
 ;;;###autoload
 (defun herdrel-run-dwim (&rest args)
   "Start a terminal with inferred launch defaults and optional overrides.
 ARGS is either a keyword plist accepting `:machine', `:group', `:cwd',
 `:line' and `:draft', or the positional MACHINE GROUP CWD LINE list
 used by `herdrel-run'.  Omitted values come from the current buffer or
-selected row.  The directory prefers the `project.el' root; the group
-uses the project name or the directory name.  Explicit nil in keyword
+selected row.  The directory stays at the inferred cwd; the group uses
+the project name or the directory name.  Explicit nil in keyword
 form overrides a field.  When `:draft' is non-nil, open a compose buffer
 prefilled with that text after launching.  With `C-u', prompt only for
 the working directory; with `C-u C-u', prompt for all four values."
@@ -392,12 +417,11 @@ machine, group, directory and command."
   (interactive)
   (cond
    ((herdrel--all-args-prefix-p)
-    (apply #'herdrel-run (herdrel--read-all-args)))
+    (apply #'herdrel-run (herdrel--read-all-args 'current)))
    (current-prefix-arg
-    (apply #'herdrel-run-dwim (herdrel--read-cwd-args)))
+    (apply #'herdrel-run-dwim (herdrel--read-cwd-args 'current)))
    (t
-    (let ((herdrel--dwim-directory-policy 'current))
-      (herdrel-run-dwim)))))
+    (herdrel-run-terminal-at (herdrel--context)))))
 
 ;;;###autoload
 (defun herdrel-run-agent-dwim (&optional draft)
@@ -413,19 +437,19 @@ command instead."
   (interactive (list (herdrel--dwim-region-draft)))
   (cond
    ((herdrel--all-args-prefix-p)
-    (let ((result (apply #'herdrel-run (herdrel--read-all-args))))
+    (let ((result (apply #'herdrel-run (herdrel--read-all-args 'agent))))
       (herdrel--dwim-open-draft result draft)
       result))
    (t
-    (let ((agent-line (if (boundp 'herdrel-agent-command)
-                          (herdrel--agent-command-line herdrel-agent-command)
-                        "")))
+    (let ((agent-line (herdrel--agent-command-line
+                       (or herdrel-agent-command ""))))
       (if current-prefix-arg
           (apply #'herdrel-run-dwim
-                 (append (herdrel--read-cwd-args)
+                 (append (herdrel--read-cwd-args 'agent)
                          (list :line agent-line :draft draft)))
-        (let ((herdrel--dwim-directory-policy 'agent))
-          (herdrel-run-dwim :line agent-line :draft draft)))))))
+        (let ((result (herdrel-run-agent-at (herdrel--context))))
+          (herdrel--dwim-open-draft result draft)
+          result))))))
 
 ;;;###autoload
 (defun herdrel--install-keys ()
