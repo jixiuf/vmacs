@@ -737,7 +737,7 @@ extends = ":workspace"
 
 # Agent and chat session stores can contain prompts, tool output, service
 # addresses, and credentials pasted during troubleshooting.
-"~/.cc-connect/config.toml" = "read"
+"~/.cc-connect/config.toml**" = "deny"
 "~/.cc-connect/sessions" = "deny"
 "~/.cc-connect/dir_history.json" = "deny"
 "~/.local/share/goose/sessions" = "deny"
@@ -1624,6 +1624,9 @@ trust_level = "trusted"
 [projects."/Users/jixiuf/repos/fx"]
 trust_level = "trusted"
 [projects."/Users/jixiuf/code/FE-native-iget-native-community"]
+trust_level = "trusted"
+
+[projects."/Users/jixiuf/code/sirius-helm"]
 trust_level = "trusted"
 
 
