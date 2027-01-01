@@ -460,7 +460,9 @@ ignore_default_excludes = false
 # This wrapper also consumes the per-command managed ALL_PROXY SOCKS5 endpoint.
 # Remove GIT_SSH and ~/bin/codex-git-ssh after openai/codex#9286 is fixed
 # in the installed Codex version and plain Git-over-SSH passes in a fresh sandbox.
-set = { GIT_SSH = "/Users/jixiuf/bin/codex-git-ssh" }
+# set = { GIT_SSH = "/Users/jixiuf/bin/codex-git-ssh" }
+
+set = {}
 
 # Experimental: run via user shell profile. Default: false
 
@@ -898,6 +900,15 @@ show_tooltips = false
 
 [tui.keymap.global]
 open_external_editor = "alt-e"
+leader = "ctrl-w"
+
+[tui.keymap.pager]
+page_up = ["page-up", "shift-space", "ctrl-b", "alt-v"]
+page_down = ["page-down", "space", "ctrl-f", "ctrl-v"]
+
+[tui.keymap.list]
+page_up = ["page-up", "ctrl-b", "alt-v"]
+page_down = ["page-down", "ctrl-f", "ctrl-v"]
 
 [tui.model_availability_nux]
 "gpt-6.1-sol" = 2
