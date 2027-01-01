@@ -733,7 +733,7 @@ extends = ":workspace"
 "~/.dbshell" = "deny"
 "~/.lesshst" = "deny"
 "~/.viminfo" = "deny"
-"~/.mongodb" = "deny"
+
 
 # Agent and chat session stores can contain prompts, tool output, service
 # addresses, and credentials pasted during troubleshooting.
