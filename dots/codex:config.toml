@@ -865,7 +865,8 @@ screen_reader_detection_done = true
 fullscreen_transcript = false
 pet = "disabled"
 status_line_use_colors = true
-status_line = ["provider","model-with-reasoning", "hostname","current-dir","git-branch", "thread-name",     "context-used", "context-window-size",  "task-progress"]
+status_line = ["hostname","model-with-reasoning", "current-dir","git-branch", 
+"context-used", "context-window-size",  "task-progress","thread-name"]
 
 # Disable burst-paste detection. Default: false.
 
