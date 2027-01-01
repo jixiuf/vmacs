@@ -172,12 +172,23 @@ command had run in the origin buffer."
             buffer)
         (lazy-term--start-origin-agent origin)))))
 
+(defun lazy-term--shell-reusable-p ()
+  "Return non-nil when the current shell can safely receive `cd'.
+Do not reuse a terminal while a command runs or it displays an alternate
+screen.  Treat an unavailable Ghostel state as busy."
+  (and (fboundp 'ghostel-command-running-p)
+       (fboundp 'ghostel-alt-screen-p)
+       (not (ghostel-command-running-p))
+       (not (ghostel-alt-screen-p))))
+
 (defun lazy-term-cd-to-switch-origin ()
   "Return to the directory saved by the last terminal toggle.
-In a shell, send `cd' when its machine matches the origin; otherwise start
-a shell on the origin machine.  In an agent, switch to an existing agent
-for the origin machine and project (or cwd outside projects).  Start a new
-origin agent when none matches or the current agent already matches."
+In an idle shell, send `cd' when its machine matches the origin.  Start a
+shell on the origin machine instead when the machine differs, a command is
+running, or an alternate screen is active.  In an agent, switch to an
+existing agent for the origin machine and project (or cwd outside projects).
+Start a new origin agent when none matches or the current agent already
+matches."
   (interactive)
   (unless (derived-mode-p 'ghostel-mode)
     (user-error "Not in a Ghostel terminal"))
@@ -191,7 +202,8 @@ origin agent when none matches or the current agent already matches."
       (user-error "No switch-origin directory recorded for this terminal"))
     (if (eq (lazy-term--buffer-kind (current-buffer)) 'agent)
         (lazy-term--agent-to-switch-origin origin)
-      (if (equal source-machine terminal-machine)
+      (if (and (equal source-machine terminal-machine)
+               (lazy-term--shell-reusable-p))
         (progn
           (ghostel-send-string
            (concat "cd "
