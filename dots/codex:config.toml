@@ -900,8 +900,12 @@ show_tooltips = false
 
 [tui.keymap.global]
 open_external_editor = "alt-e"
-leader = "ctrl-w"
+leader = ["ctrl-x", "ctrl-w"]
 
+[tui.keymap.chat]
+open_presets = ["ctrl-s"]
+[tui.keymap.composer]
+history_search_next=["alt-s"]
 [tui.keymap.pager]
 page_up = ["page-up", "shift-space", "ctrl-b", "alt-v"]
 page_down = ["page-down", "space", "ctrl-f", "ctrl-v"]
@@ -912,6 +916,26 @@ page_down = ["page-down", "ctrl-f", "ctrl-v"]
 
 [tui.model_availability_nux]
 "gpt-6.1-sol" = 2
+
+[tui.presets.1]
+input = """
+review changes in this session by skill herdr-core use it's template reviewer for this,
+你需要先总结此次改动的范围、涉及哪些项目， 哪些commits 及未提交的修改中哪些文件等。 """
+label = ""
+
+[tui.presets.2]
+input = "测试验证本session 所做修改，先总结改动范围 测试方法， 使用 herdr-core skill 中的 verifier.md 模版进行验证"
+label = ""
+
+[tui.presets.3]
+input = """
+使用herdr-core 在ljmacjxf 机器上对本session 所做修改进行验证测试，
+ljmacjxf 机器为用户开发机， 网络与dcp ddsv 测试环境(testing) 互通
+允许将项目发布到测试环境中， 或对测试环境的mysql/mongodb/redis 等进行写入操作。
+也可以直接在 ljmacjxf 上运行 （使用测试环境的库表）。
+可以通过 feature branch 同步代码， 或 herdr-core 有同步方法也可使用
+"""
+label = ""
 
 # Generate automatic recaps while the terminal is unfocused. Default: true.
 
@@ -1627,6 +1651,9 @@ trust_level = "trusted"
 trust_level = "trusted"
 
 [projects."/Users/jixiuf/code/sirius-helm"]
+trust_level = "trusted"
+
+[projects."/Users/jixiuf/code"]
 trust_level = "trusted"
 
 
