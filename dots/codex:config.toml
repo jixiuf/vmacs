@@ -606,6 +606,7 @@ extends = ":workspace"
 "~/vmacs/dots/" = "write"
 "~/.nvm" = "write"
 "~/go/" = "write"
+"~/.cargo/" = "write"
 "~/.fx" = "deny"
 "~/.fx-lark" = "deny"
 # NOTE: a directory read of ~/.ssh breaks sandbox startup on this machine:
